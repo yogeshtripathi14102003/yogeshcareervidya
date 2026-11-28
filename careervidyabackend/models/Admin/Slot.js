@@ -150,4 +150,8 @@ const slotSchema = new mongoose.Schema(
 // Unique slot per date+time (one document per time block)
 slotSchema.index({ date: 1, time: 1 }, { unique: true });
 
-export default mongoose.model("Slot", slotSchema);
+export default mongoose.model("Slot", slotSchema);    
+
+
+
+
