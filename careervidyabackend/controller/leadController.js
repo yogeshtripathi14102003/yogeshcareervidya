@@ -2355,7 +2355,6 @@
 // };
 
 
-
 import mongoose from "mongoose";
 import XLSX from "xlsx";
 import Lead from "../models/counselor/Lead.js";
@@ -2375,7 +2374,7 @@ import { groupHistoryByDate, toIST } from "../utilities/groupHistoryByDate.js";
 ===================================================== */
 
 const ADMIN_ROLES = ["admin", "subadmin"];
-const isAdmin = (u) => ADMIN_ROLES.includes(u?.role);
+const isAdmin = (u) => ADMIN_ROLES.includes(String(u?.role || "").toLowerCase().trim());
 const oid = (id) => new mongoose.Types.ObjectId(String(id));
 const str = (v) => (v === undefined || v === null ? "" : String(v)); // NoSQL-injection guard
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -2556,7 +2555,11 @@ export const getLeads = guard(async function getLeads(req, res) {
   const pageSize = all ? 0 : Math.min(parseInt(limit) || 40, MAX_PAGE);
   const pageNum = Math.max(parseInt(page) || 1, 1);
 
-  let leadsQuery = Lead.find(query).populate("assignedTo", "name email").sort({ updatedAt: -1 });
+  // allowDiskUse: updatedAt par index nahi hai, badi collection me in-memory sort limit se 500 error aata tha
+  let leadsQuery = Lead.find(query)
+    .populate("assignedTo", "name email")
+    .sort({ updatedAt: -1, _id: -1 })
+    .allowDiskUse(true);
   if (!all) leadsQuery = leadsQuery.skip((pageNum - 1) * pageSize).limit(pageSize);
 
   const [rawLeads, total, statusStats] = await Promise.all([
@@ -2585,6 +2588,91 @@ export const getLead = guard(async function getLead(req, res) {
 
   res.json({ success: true, data: serializeLead(lead, req.user) });
 });
+
+// Lead Scheduler / Cleanup page ke liye: counselor-wise + status-wise count (server par hi group)
+export const getLeadStatusSummary = guard(
+  async function getLeadStatusSummary(req, res) {
+    const rows = await Lead.aggregate([
+      { $match: { assignedTo: { $ne: null } } },
+      {
+        $group: {
+          _id: { c: "$assignedTo", s: "$status" },
+          count: { $sum: 1 },
+          name: { $first: "$assignedToName" },
+        },
+      },
+    ]);
+
+    const map = {};
+    for (const r of rows) {
+      const cid = String(r._id.c);
+      map[cid] ||= { counselorId: cid, name: r.name || "", statusCounts: {}, total: 0 };
+      if (!map[cid].name && r.name) map[cid].name = r.name;
+      const s = r._id.s || "New";
+      map[cid].statusCounts[s] = (map[cid].statusCounts[s] || 0) + r.count;
+      map[cid].total += r.count;
+    }
+    res.json({ success: true, data: Object.values(map) });
+  },
+  { admin: true }
+);
+
+// Daily report: kisi ek din (IST) me counselor-wise kitni leads ASSIGN hui
+export const getDailyAssignedSummary = guard(
+  async function getDailyAssignedSummary(req, res) {
+    const day = str(req.query.date);
+    const from = parseIST(day);
+    const to = parseIST(day, true);
+    if (!from) return fail(res, 400, "date must be YYYY-MM-DD");
+    const range = { $gte: from, $lte: to };
+
+    const rows = await Lead.aggregate([
+      {
+        $match: {
+          assignedTo: { $ne: null },
+          // purani leads (assignedAt nahi) ke liye createdAt fallback
+          $or: [{ assignedAt: range }, { assignedAt: null, createdAt: range }],
+        },
+      },
+      { $group: { _id: "$assignedTo", total: { $sum: 1 }, name: { $first: "$assignedToName" } } },
+      { $sort: { total: -1 } },
+    ]);
+
+    res.json({
+      success: true,
+      date: day,
+      data: rows.map((r) => ({ counselorId: String(r._id), name: r.name || "", total: r.total })),
+    });
+  },
+  { admin: true }
+);
+
+// Ek counselor ki leads delete: poori ya (date di ho to) us din assign hui. Ek hi request, server par.
+export const deleteCounselorLeads = guard(
+  async function deleteCounselorLeads(req, res) {
+    const { counselorId, date, status } = req.query;
+    if (!counselorId || !mongoose.isValidObjectId(counselorId)) return fail(res, 400, "Valid counselorId required");
+
+    const filter = { assignedTo: oid(counselorId) };
+    if (status) filter.status = str(status);
+
+    if (date) {
+      const from = parseIST(str(date));
+      const to = parseIST(str(date), true);
+      if (!from) return fail(res, 400, "date must be YYYY-MM-DD");
+      const range = { $gte: from, $lte: to };
+      filter.$or = [{ assignedAt: range }, { assignedAt: null, createdAt: range }];
+    }
+
+    const result = await Lead.deleteMany(filter);
+    res.json({
+      success: true,
+      deleted: result.deletedCount,
+      message: `${result.deletedCount} leads deleted successfully`,
+    });
+  },
+  { admin: true }
+);
 
 export const createLead = guard(async function createLead(req, res) {
   const user = req.user;
@@ -3060,7 +3148,8 @@ export const getLeadsByCounselorId = guard(async function getLeadsByCounselorId(
 
   const [rawLeads, total, statusStats, todayStats] = await Promise.all([
     Lead.find(query)
-      .sort({ createdAt: -1 })
+      .sort({ createdAt: -1, _id: -1 })
+      .allowDiskUse(true)
       .skip(all ? 0 : (pageNum - 1) * pageSize)
       .limit(all ? 0 : pageSize)
       .lean(),
