@@ -3147,8 +3147,8 @@ export const getLeadsByCounselorId = guard(async function getLeadsByCounselorId(
   const todayStart = todayIST();
 
   const [rawLeads, total, statusStats, todayStats] = await Promise.all([
-    Lead.find(query)
-      .sort({ createdAt: -1, _id: -1 })
+   Lead.find(query)
+  .sort({ assignedAt: -1, createdAt: -1, _id: -1 })
       .allowDiskUse(true)
       .skip(all ? 0 : (pageNum - 1) * pageSize)
       .limit(all ? 0 : pageSize)
