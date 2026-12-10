@@ -57,3 +57,4 @@ const assignmentConfigSchema = new mongoose.Schema(
 );
 
 export default mongoose.model("AssignmentConfig", assignmentConfigSchema);
+ 

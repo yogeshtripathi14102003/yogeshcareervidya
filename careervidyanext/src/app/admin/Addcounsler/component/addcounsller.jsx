@@ -83,6 +83,9 @@ const AddCounselor = () => {
     }
   };
 
+
+
+
   return (
     <div className="min-h-screen bg-slate-50 px-4 py-8 flex justify-center items-start">
       {/* Main Card - Reduced border-radius to rounded-md */}
@@ -198,4 +201,4 @@ const Input = ({ icon: Icon, label, name, value, onChange, type = "text", placeh
   );
 };
 
-export default AddCounselor;
+export defaul

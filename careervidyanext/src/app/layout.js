@@ -1,24 +1,25 @@
 
 
-// import { Geist, Geist_Mono } from "next/font/google";
+
+// import { Poppins } from "next/font/google";
 // import Script from "next/script";
 // import "./globals.css";
 // import AutoLogout from "../app/components/AutoLogout.js";
 // import VisitorTracker from "@/app/components/VisitorTracker.jsx";
 // import CopyProtection from "./components/CopyProtection";
 // import ChatbotFloating from "./components/ChatbotFloating";
-// import FloatingButtons from "./components/FloatingButtons"; // ✅ ADD
+// // import Chatbot from "./components/Chatbot"; // ✅ ADD
+// import FloatingButtons from "./components/FloatingButtons";
 // import { AuthProvider } from "@/context/AuthContext.jsx";
 // import QueryProvider from "@/providers/QueryProvider.jsx";
 // import { Toaster } from "sonner";
 
-// const geistSans = Geist({
-//     variable: "--font-geist-sans",
+// // ✅ Poppins — ek hi font, saare weights
+// const poppins = Poppins({
+//     variable: "--font-poppins",
 //     subsets: ["latin"],
-// });
-// const geistMono = Geist_Mono({
-//     variable: "--font-geist-mono",
-//     subsets: ["latin"],
+//     weight: ["400", "500", "600", "700", "800", "900"],
+//     display: "swap",
 // });
 
 // const SITE_URL = "https://careervidya.in";
@@ -106,10 +107,8 @@
 //     };
 
 //     return (
-//         <html lang="en">
-//             <body
-//                 className={`${geistSans.variable} ${geistMono.variable} antialiased`}
-//             >
+//         <html lang="en" className={poppins.variable}>
+//             <body className="antialiased">
 //                 <Script
 //                     id="educational-organization-schema"
 //                     type="application/ld+json"
@@ -128,6 +127,8 @@
 //                             videoUrl="https://www.youtube.com/embed/VIDEO_ID"
 //                         />
 
+
+// {/* <Chatbot /> */}
 //                         <ChatbotFloating />
 //                         {children}
 //                         <Toaster richColors position="top-right" closeButton />
@@ -139,20 +140,23 @@
 // }
 
 
+
 import { Poppins } from "next/font/google";
 import Script from "next/script";
+import { GoogleTagManager } from "@next/third-parties/google";
+
 import "./globals.css";
+
 import AutoLogout from "../app/components/AutoLogout.js";
 import VisitorTracker from "@/app/components/VisitorTracker.jsx";
 import CopyProtection from "./components/CopyProtection";
 import ChatbotFloating from "./components/ChatbotFloating";
-// import Chatbot from "./components/Chatbot"; // ✅ ADD
 import FloatingButtons from "./components/FloatingButtons";
+
 import { AuthProvider } from "@/context/AuthContext.jsx";
 import QueryProvider from "@/providers/QueryProvider.jsx";
 import { Toaster } from "sonner";
 
-// ✅ Poppins — ek hi font, saare weights
 const poppins = Poppins({
     variable: "--font-poppins",
     subsets: ["latin"],
@@ -162,8 +166,11 @@ const poppins = Poppins({
 
 const SITE_URL = "https://careervidya.in";
 
+const GTM_ID = process.env.NEXT_PUBLIC_GTM_ID;
+
 const DEFAULT_TITLE =
     "CareerVidya: Find the Right Course, University & Career Path";
+
 const DEFAULT_DESC =
     "CareerVidya — India's leading platform for online MBA, BBA & BCA admissions. Compare top universities, get expert advice, and secure your admission today.";
 
@@ -247,31 +254,50 @@ export default function RootLayout({ children }) {
     return (
         <html lang="en" className={poppins.variable}>
             <body className="antialiased">
+
+                {/* Google Tag Manager */}
+                {GTM_ID && (
+                    <GoogleTagManager gtmId={GTM_ID} />
+                )}
+
+                {/* Organization Schema */}
                 <Script
                     id="educational-organization-schema"
                     type="application/ld+json"
-                    dangerouslySetInnerHTML={{ __html: JSON.stringify(schemaData) }}
+                    dangerouslySetInnerHTML={{
+                        __html: JSON.stringify(schemaData),
+                    }}
                 />
+
                 <CopyProtection />
+
+                {/* Existing Backend Analytics */}
                 <VisitorTracker />
+
                 <QueryProvider>
                     <AuthProvider>
+
                         <AutoLogout />
 
-                        {/* ✅ Floating Buttons (Global) — Left: WhatsApp, Right: Video */}
                         <FloatingButtons
                             whatsappNumber="919289716667"
                             callNumber="919289716667"
                             videoUrl="https://www.youtube.com/embed/VIDEO_ID"
                         />
 
-
-{/* <Chatbot /> */}
                         <ChatbotFloating />
+
                         {children}
-                        <Toaster richColors position="top-right" closeButton />
+
+                        <Toaster
+                            richColors
+                            position="top-right"
+                            closeButton
+                        />
+
                     </AuthProvider>
                 </QueryProvider>
+
             </body>
         </html>
     );
