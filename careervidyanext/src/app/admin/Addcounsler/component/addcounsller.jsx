@@ -200,5 +200,3 @@ const Input = ({ icon: Icon, label, name, value, onChange, type = "text", placeh
     </div>
   );
 };
-
-export defaul
