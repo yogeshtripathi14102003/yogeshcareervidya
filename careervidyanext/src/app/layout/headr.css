@@ -1097,3 +1097,56 @@
   }
   .mega-panel-inner--more > div { padding: 0 24px; }
 }
+
+
+
+/* //  sanata css  */
+
+/* Santa animation inside MAIN HEADER */
+.header-container {
+  position: sticky;
+  top: 0;
+  isolation: isolate;
+}
+
+.santa-header-animation {
+  position: absolute;
+  top: 40%;
+  left: -90px;
+  transform: translateY(-50%);
+  z-index: 60;
+  pointer-events: none;
+  animation: santaMainHeaderMove 15s linear infinite;
+}
+
+.santa-header-animation img {
+  width: 70px;
+  height: 70px;
+  display: block;
+  object-fit: contain;
+  background: transparent;
+}
+
+/* Left to right movement */
+@keyframes santaMainHeaderMove {
+  from {
+    left: -90px;
+  }
+  to {
+    left: 100%;
+  }
+}
+
+/* Mobile */
+@media (max-width: 767px) {
+  .santa-header-animation img {
+    width: 42px;
+    height: 42px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .santa-header-animation {
+    display: none;
+  }
+}

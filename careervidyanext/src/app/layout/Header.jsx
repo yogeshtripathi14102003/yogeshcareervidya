@@ -676,7 +676,16 @@ export default function Header() {
                 width={80} height={45} className="counselling-badge" priority />
             </div>
           </Link>
-
+<div className="santa-header-animation" aria-hidden="true">
+  <Image
+    src="/video/santa.gif"
+    alt=""
+    width={65}
+    height={45}
+    unoptimized
+    className="santa-gif"
+  />
+</div>
           {/* ── DESKTOP NAV ── */}
           <nav className="nav-center desktop-only">
 
