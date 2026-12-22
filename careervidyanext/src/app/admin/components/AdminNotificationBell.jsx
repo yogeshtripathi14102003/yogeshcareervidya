@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { connectSocket } from "@/utlis/socket.js";
+import { connectSocket } from "@/lib/socket.js";
 import { Bell, X } from "lucide-react";
 
 export default function AdminNotificationBell() {

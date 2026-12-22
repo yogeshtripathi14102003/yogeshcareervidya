@@ -1,13 +1,13 @@
-
-
+import { pageMetadata } from "@/lib/seo";
 //updated blog 
 import BlogList from "@/features/blog/components/BlogList.jsx";
-import { serverFetch } from "@/utlis/serverFetch";
+import { serverFetch } from "@/lib/api/serverFetch.js";
 import { BLOG_PAGE_SIZE } from "@/features/blog/constants/blogConstants.js";
+import { ENDPOINTS } from "@/lib/api/endpoints.js";
 
 async function fetchInitialBlogs() {
   try {
-    const res = await serverFetch(`/api/v1/blog?page=1&limit=${BLOG_PAGE_SIZE}`, {
+    const res = await serverFetch(`${ENDPOINTS.blog.root}?page=1&limit=${BLOG_PAGE_SIZE}`, {
       next: { revalidate: 60 },
     });
     return res?.data || { success: true, data: [], total: 0, totalPages: 1 };
@@ -17,52 +17,7 @@ async function fetchInitialBlogs() {
   }
 }
 
-export const metadata = {
-  title: "Explore the Latest Blogs on Technology and Innovation | CareerVidya",
-  description:
-    "Discover blogs that bring you the latest insights, trends, and strategies to stay ahead in the digital world.",
-
-  metadataBase: new URL(
-    process.env.NEXT_PUBLIC_SITE_URL || "https://careervidya.in"
-  ),
-
-  openGraph: {
-    title: "Explore the Latest Blogs on Technology and Innovation | CareerVidya",
-    description:
-      "Discover blogs that bring you the latest insights, trends, and strategies to stay ahead in the digital world.",
-    url: "/blog",
-    siteName: "CareerVidya",
-    type: "website",
-    images: [
-      {
-        url: "/og/blog-og.jpg",
-        width: 1200,
-        height: 630,
-        alt: "CareerVidya Blog — Latest Career & Education Insights",
-        type: "image/jpeg",
-      },
-    ],
-  },
-
-  twitter: {
-    card: "summary_large_image",
-    title: "Explore the Latest Blogs on Technology and Innovation | CareerVidya",
-    description:
-      "Discover blogs that bring you the latest insights, trends, and strategies to stay ahead in the digital world.",
-    images: [
-      {
-        url: "/og/blog-og.jpg",
-        width: 1200,
-        height: 630,
-        alt: "CareerVidya Blog — Latest Career & Education Insights",
-      },
-    ],
-  },
-
-  alternates: {
-    canonical: "/blog",
-  },
-};
+export const metadata = pageMetadata("/blog");
 export default async function BlogPage() {
   const initialData = await fetchInitialBlogs();
   return <BlogList initialData={initialData} />;

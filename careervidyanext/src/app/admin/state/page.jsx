@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import api from "@/utlis/api";
+import api from "@/lib/api";
+import { ENDPOINTS } from "@/lib/api/endpoints.js";
 
 export default function LocationManager() {
   const [bulkData, setBulkData] = useState("");
@@ -13,7 +14,7 @@ export default function LocationManager() {
   /* ================= FETCH STATES ================= */
   const fetchStates = async () => {
     try {
-      const res = await api.get("/api/v1/states");
+      const res = await api.get(ENDPOINTS.content.states);
       setStates(res.data.states || []);
     } catch (err) {
       console.error(err);
@@ -24,7 +25,7 @@ export default function LocationManager() {
   /* ================= FETCH DISTRICTS ================= */
   const fetchDistricts = async (state) => {
     try {
-      const res = await api.get(`/api/v1/districts/${state}`);
+      const res = await api.get(ENDPOINTS.content.districts(state));
       setDistricts(res.data.districts || []);
     } catch (err) {
       console.error(err);
@@ -42,7 +43,7 @@ export default function LocationManager() {
       const parsed = JSON.parse(bulkData); // validate JSON
       setLoading(true);
 
-      await api.post("/api/v1/bulk-upload", parsed);
+      await api.post(ENDPOINTS.content.locationBulkUpload, parsed);
 
       alert("Data uploaded successfully");
       setBulkData("");

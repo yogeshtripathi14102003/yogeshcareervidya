@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useState, useEffect } from "react";
 import { Toaster, toast } from "react-hot-toast";
+import { gtm } from "@/lib/gtm.js";
 import {
   FaPhoneAlt,
   FaUser,
@@ -17,7 +18,8 @@ import {
   FaVenusMars,
   FaTimes,
 } from "react-icons/fa";
-import api from "@/utlis/api.js";
+import api from "@/lib/api";
+import { ENDPOINTS } from "@/lib/api/endpoints.js";
 
 // ============================================================
 // 🪟 REQUEST CALLBACK FORM — Modal Popup
@@ -93,10 +95,6 @@ export default function RequestCallbackForm({ isOpen, onClose }) {
                 </div>
 
                 {/* CTA Badge */}
-                {/* <div className="inline-flex items-center gap-1.5 bg-[#F58220] text-white px-2.5 py-1 rounded-full text-[10px] font-bold mb-3 shadow-sm">
-                  <FaPhoneAlt className="text-[8px]" />
-                  Free Career Guidance
-                </div> */}
 
                 {/* Heading */}
                 <h2 className="text-[22px] leading-snug font-extrabold text-[#173F7A]">
@@ -190,7 +188,8 @@ function CallbackForm({ onBookCounselling, onClose }) {
         preferredTime: formData.preferredTime,
       };
 
-      const res = await api.post("/api/v1/callback/request", payload);
+      const res = await api.post(ENDPOINTS.callback.request, payload);
+      gtm.lead("request_callback");
 
       toast.success(
         res.data?.message || "Request submitted! We'll contact you soon 🎉"
@@ -253,7 +252,7 @@ function CallbackForm({ onBookCounselling, onClose }) {
         <button
           type="submit"
           disabled={loading}
-          className="cursor-pointer w-full mt-1 bg-[#c15304] hover:bg-[#E87512] text-white font-bold text-[12.5px] py-2.5 rounded-lg transition-all duration-300 shadow-md flex items-center justify-center gap-1.5 disabled:opacity-60 disabled:cursor-not-allowed"
+          className="cursor-pointer w-full mt-1 bg-[var(--cv-accent-dark)] hover:bg-[#E87512] text-white font-bold text-[12.5px] py-2.5 rounded-lg transition-all duration-300 shadow-md flex items-center justify-center gap-1.5 disabled:opacity-60 disabled:cursor-not-allowed"
         >
           {loading ? (
             <>
@@ -341,10 +340,11 @@ function CounsellingForm({ onBack, onClose }) {
 
     setLoading(true);
     try {
-      const res = await api.post("/api/v1/callback/request", {
+      const res = await api.post(ENDPOINTS.callback.request, {
         ...formData,
         inquiryType: "Book Counselling",
       });
+      gtm.lead("book_counselling");
 
       toast.success(res.data?.message || "Counselling booked! 🎉");
 
@@ -465,7 +465,7 @@ function CounsellingForm({ onBack, onClose }) {
         <button
           type="submit"
           disabled={loading}
-          className="w-full bg-[#c15304] hover:bg-[#E87512] text-white font-bold text-[12.5px] py-2.5 rounded-lg transition-all duration-300 shadow-md flex items-center justify-center gap-1.5 disabled:opacity-60 disabled:cursor-not-allowed mt-1"
+          className="w-full bg-[var(--cv-accent-dark)] hover:bg-[#E87512] text-white font-bold text-[12.5px] py-2.5 rounded-lg transition-all duration-300 shadow-md flex items-center justify-center gap-1.5 disabled:opacity-60 disabled:cursor-not-allowed mt-1"
         >
           {loading ? (
             <>

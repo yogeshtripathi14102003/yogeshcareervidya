@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import api from "@/utlis/api.js";
+import api from "@/lib/api";
 import { Search, MessageSquare, Eye, Clock } from "lucide-react";
+import { ENDPOINTS } from "@/lib/api/endpoints.js";
 
 export default function StaffQAList({ basePath }) {
   const router = useRouter();
@@ -19,7 +20,7 @@ export default function StaffQAList({ basePath }) {
   const fetchQuestions = async () => {
     setLoading(true);
     try {
-      const res = await api.get("/api/v1/qa/questions", {
+      const res = await api.get(ENDPOINTS.qa.questions, {
         params: { page, search: search || undefined, category: category || undefined, status: status || undefined },
       });
       setQuestions(res.data?.data || []);

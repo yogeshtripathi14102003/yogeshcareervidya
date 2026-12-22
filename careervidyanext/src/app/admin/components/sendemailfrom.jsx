@@ -3,7 +3,8 @@
 "use client";
 
 import { useState } from "react";
-import api from "@/utlis/api";
+import { applicationService } from "@/services";
+import { getErrorMessage } from "@/lib/api";
 
 export default function SendEmailModal({ app, onClose }) {
   // FIX: Use optional chaining (app?.status) to prevent error if app is undefined
@@ -11,14 +12,13 @@ export default function SendEmailModal({ app, onClose }) {
   const [description, setDescription] = useState("");
 
   const sendEmail = async () => {
-    const res = await api.patch(`/api/v1/resume/${app?._id}/status`, {
-      status,
-      description,
-    });
-
-    alert(res.data?.message || "Status updated!");
-
-    onClose();
+    try {
+      const res = await applicationService.notify(app?._id, status, description);
+      alert(res?.message || "Status updated!");
+      onClose();
+    } catch (err) {
+      alert(getErrorMessage(err, "Could not send the email."));
+    }
   };
 
   return (

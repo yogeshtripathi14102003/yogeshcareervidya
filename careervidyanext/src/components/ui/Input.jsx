@@ -14,7 +14,7 @@ const Input = forwardRef(function Input(
         <input
           ref={ref}
           className={`w-full border rounded-lg text-sm py-2 ${icon ? "pl-9 pr-3" : "px-3"} outline-none transition-colors
-            ${error ? "border-red-400 focus:ring-2 focus:ring-red-100" : "border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"}
+            ${error ? "border-red-400 focus:ring-2 focus:ring-red-100" : "border-slate-300 focus:border-primary focus:ring-2 focus:ring-primary-light"}
             ${className}`}
           {...props}
         />

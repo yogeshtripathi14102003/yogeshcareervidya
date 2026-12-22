@@ -1,35 +1,5 @@
 import University from "../models/Admin/University.js";
 
-// ======================================================
-// 🎯 BUILD UNIVERSITY SNAPSHOTS
-// ======================================================
-
-
-//   ye course wale section me university ftch krne ke liy hai  Admin ne jo universities select ki hain, unke IDs lekar
-// University DB se poora data fetch karta hai aur
-// course-specific data ke saath merge karke snapshot banata hai.
-//
-// @param {Array} selectedUniversities - Admin form se aaya array
-//   Format:
-//   [
-//     {
-//       universityId: "xxx",
-//       courseFees: { total, perSemester, registration, emiStartsFrom },
-//       duration: "3 Years",
-//       specializations: ["Data Science"],
-//       mode: "Online",
-//       eligibility: "...",
-//       applyLink: "/apply/amity",
-//       brochureLink: "...",
-//       displayOrder: 1,
-//       isTopRated: true,
-//       badgeText: "Top Rated",
-//     }
-//   ]
-//
-// @returns {Array} - Final snapshots ready to save in Course
-// ======================================================
-
 const buildUniversitySnapshots = async (selectedUniversities = []) => {
   // 1. Input validation
   if (!Array.isArray(selectedUniversities) || selectedUniversities.length === 0) {

@@ -1,10 +1,7 @@
-
-
 "use client";
-import React, { useState, useEffect } from "react";
-import Link from "next/link";
-import api from "@/utlis/api";
-import { Sparkles, X } from "lucide-react"; // X icon for closing modal
+import React, { useState } from "react";
+// X icon for closing modal
+import { SignupCard } from "@/features/auth";
 
 // --- Curriculum Data ---
 const curriculumData = [
@@ -71,100 +68,7 @@ const curriculumData = [
 ];
 
 // --- Registration Form Component (Internal) ---
-const SignUpFormCU = ({ onClose }) => {
-  const [otpSent, setOtpSent] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [formData, setFormData] = useState({
-    name: "", email: "", mobileNumber: "", otp: "", city: "",
-    state: "", course: "Online MBA", gender: "", addresses: "", branch: "Management",
-  });
-
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-    setFormData((p) => ({ ...p, [name]: value }));
-  };
-
-  const handleSendOtp = async (e) => {
-    e.preventDefault();
-    if (!formData.name || !formData.email || !formData.mobileNumber) {
-      return alert("Name, Email & Mobile required");
-    }
-    try {
-      setLoading(true);
-      await api.post("/api/v1/send-otp", { emailOrPhone: formData.email, purpose: "register" });
-      setOtpSent(true);
-      alert("OTP Sent Successfully");
-    } catch (err) {
-      alert(err?.response?.data?.message || "OTP Failed");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleVerifyOtp = async (e) => {
-    e.preventDefault();
-    if (!formData.otp) return alert("Enter OTP");
-    try {
-      setLoading(true);
-      await api.post("/api/v1/verify-otp", { ...formData, emailOrPhone: formData.email, purpose: "register" });
-      alert("🎉 Registration Successful! Your brochure is ready.");
-      onClose(); // Form success ke baad modal close karein
-    } catch (err) {
-      alert(err?.response?.data?.message || "Invalid OTP");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  return (
-    <div className="bg-white p-6 rounded-2xl shadow-2xl w-full max-w-md border relative">
-      <button onClick={onClose} className="absolute -top-3 -right-3 bg-white shadow-md rounded-full p-1 hover:text-red-600 transition-colors">
-        <X size={24} />
-      </button>
-
-      <div className="absolute -top-1 -right-1 bg-yellow-400 text-[9px] px-2 py-1 rotate-12 font-bold">
-         Admissions closing soon! Hurry up and apply. 🎊
-      </div>
-
-      <h2 className="text-xl font-bold text-[#B30021] mb-4 text-center">
-        Apply for Online MBA
-      </h2>
-
-      <form onSubmit={otpSent ? handleVerifyOtp : handleSendOtp} className="space-y-3">
-        <input name="name" placeholder="Full Name" onChange={handleChange} className="inputField" />
-        <div className="flex gap-2">
-          <input name="email" placeholder="Email" className="inputField w-1/2" onChange={handleChange} />
-          <input name="mobileNumber" placeholder="Mobile" className="inputField w-1/2" onChange={handleChange} />
-        </div>
-        <div className="flex gap-2">
-          <input name="city" placeholder="City" className="inputField w-1/2" onChange={handleChange} />
-          <input name="state" placeholder="State" className="inputField w-1/2" onChange={handleChange} />
-        </div>
-        <div className="flex gap-2">
-          <input value="Online MBA" readOnly className="inputField w-1/2 bg-gray-100" />
-          <select name="gender" className="inputField w-1/2" onChange={handleChange}>
-            <option value="">Gender</option>
-            <option>Male</option>
-            <option>Female</option>
-          </select>
-        </div>
-        <input name="addresses" placeholder="Address" className="inputField" onChange={handleChange} />
-        {otpSent && (
-          <input name="otp" placeholder="Enter OTP" className="inputField text-center tracking-[0.4em] bg-green-50 border-green-500" onChange={handleChange} />
-        )}
-        <button disabled={loading} className={`w-full py-2.5 rounded-lg text-white font-bold flex justify-center items-center gap-2 ${otpSent ? "bg-green-600" : "bg-[#B30021] hover:bg-red-700"}`}>
-          {loading ? "Please wait..." : otpSent ? "VERIFY & APPLY" : "SEND OTP"}
-          <Sparkles size={16} />
-        </button>
-      </form>
-
-      <style jsx>{`
-        .inputField { width: 100%; padding: 10px 12px; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 14px; }
-        .inputField:focus { border-color: #B30021; outline: none; box-shadow: 0 0 0 2px rgba(179, 0, 33, 0.1); }
-      `}</style>
-    </div>
-  );
-};
+const SignUpFormCU = ({ onClose }) => <SignupCard title="Apply for Online MBA" className="max-w-md" onDone={() => onClose?.()} />;
 
 // --- Main ProgrammeContent Component ---
 const ProgrammeContent = () => {

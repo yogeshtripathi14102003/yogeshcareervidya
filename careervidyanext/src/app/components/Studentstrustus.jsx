@@ -106,10 +106,10 @@ export default function WhyStudentsTrustUs() {
             {/* Main Heading */}
             <h2 className="text-2xl md:text-4xl font-semibold mb-3">
               <span
-                className="font-bold !text-[#1E3A8A]"
-                style={{ color: "#1E3A8A" }}
+                className="font-bold !text-[var(--cv-primary)]"
+                style={{ color: "var(--cv-primary)" }}
               >
-                Why Students   <span className="text-[#F97316]">  Trust Us</span>
+                Why Students   <span className="text-[var(--cv-accent)]">  Trust Us</span>
               </span>
             </h2>
 
@@ -123,7 +123,7 @@ Clear advice, personalised recommendations and support at every step, from explo
               <div
                 key={index}
                 style={{ transitionDelay: `${index * 120}ms` }}
-                className={`group relative bg-white rounded-xl p-5 border border-transparent shadow-sm hover:border-[#1E3A8A] hover:bg-gradient-to-br hover:from-[#FFF7ED] hover:to-[#EFF6FF] hover:shadow-md transition-all duration-300 ease-out flex flex-col justify-start ${
+                className={`group relative bg-white rounded-xl p-5 border border-transparent shadow-sm hover:border-[var(--cv-primary)] hover:bg-gradient-to-br hover:from-[#FFF7ED] hover:to-[#EFF6FF] hover:shadow-md transition-all duration-300 ease-out flex flex-col justify-start ${
                   visible
                     ? "opacity-100 translate-y-0"
                     : "opacity-0 translate-y-10"
@@ -144,8 +144,8 @@ Clear advice, personalised recommendations and support at every step, from explo
 
                   {/* Card Title */}
                   <h3
-                    className="text-base font-bold leading-snug !text-[#1E3A8A]"
-                    style={{ color: "#1E3A8A" }}
+                    className="text-base font-bold leading-snug !text-[var(--cv-primary)]"
+                    style={{ color: "var(--cv-primary)" }}
                   >
                     {item.title}
                   </h3>

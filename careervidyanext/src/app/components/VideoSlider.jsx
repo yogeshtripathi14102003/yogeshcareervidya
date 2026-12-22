@@ -171,7 +171,7 @@ export default function VideoSlider() {
         <div className="text-center mb-8">
           <h2 className="text-2xl md:text-4xl font-extrabold uppercase tracking-tighter">
             {/* ✅ Navy heading on light bg */}
-            <span style={{ color: "#1E3A8A" }}>Success Stories</span>
+            <span style={{ color: "var(--cv-primary)" }}>Success Stories</span>
           </h2>
           <p
             className="mt-2 text-sm md:text-base font-medium max-w-md mx-auto italic"
@@ -220,13 +220,13 @@ export default function VideoSlider() {
                   className="rounded-[20px] shadow-lg overflow-hidden h-full flex flex-col mx-auto max-w-[260px]"
                   style={{
                     background: "#0F172A",
-                    borderBottom: "4px solid #F97316",
+                    borderBottom: "4px solid var(--cv-accent)",
                   }}
                 >
                   <div
                     className="p-4 flex flex-col items-center flex-grow"
                     style={{
-                      background: "linear-gradient(180deg, #1E3A8A 0%, #0F172A 100%)",
+                      background: "linear-gradient(180deg, var(--cv-primary) 0%, #0F172A 100%)",
                     }}
                   >
                     <div className="text-center mb-3 w-full">
@@ -245,7 +245,7 @@ export default function VideoSlider() {
                         <div
                           className="p-2.5 rounded-full shadow-lg transform group-hover:scale-110 transition"
                           style={{
-                            background: "linear-gradient(180deg, #ec7425, #c15304)",
+                            background: "linear-gradient(180deg, var(--cv-accent), var(--cv-accent-dark))",
                           }}
                         >
                           <Play size={18} className="text-white fill-white ml-0.5" />
@@ -270,28 +270,28 @@ export default function VideoSlider() {
           {/* Nav Buttons */}
           <button
             className="swiper-prev absolute left-[-15px] top-[42%] z-20 bg-white shadow-md p-2 rounded-full transition hidden lg:flex border border-gray-100"
-            style={{ color: "#1E3A8A" }}
+            style={{ color: "var(--cv-primary)" }}
             onMouseEnter={(e) => {
-              e.currentTarget.style.background = "linear-gradient(180deg, #ec7425, #c15304)";
+              e.currentTarget.style.background = "linear-gradient(180deg, var(--cv-accent), var(--cv-accent-dark))";
               e.currentTarget.style.color = "#ffffff";
             }}
             onMouseLeave={(e) => {
               e.currentTarget.style.background = "#ffffff";
-              e.currentTarget.style.color = "#1E3A8A";
+              e.currentTarget.style.color = "var(--cv-primary)";
             }}
           >
             <ChevronLeft size={20} />
           </button>
           <button
             className="swiper-next absolute right-[-15px] top-[42%] z-20 bg-white shadow-md p-2 rounded-full transition hidden lg:flex border border-gray-100"
-            style={{ color: "#1E3A8A" }}
+            style={{ color: "var(--cv-primary)" }}
             onMouseEnter={(e) => {
-              e.currentTarget.style.background = "linear-gradient(180deg, #ec7425, #c15304)";
+              e.currentTarget.style.background = "linear-gradient(180deg, var(--cv-accent), var(--cv-accent-dark))";
               e.currentTarget.style.color = "#ffffff";
             }}
             onMouseLeave={(e) => {
               e.currentTarget.style.background = "#ffffff";
-              e.currentTarget.style.color = "#1E3A8A";
+              e.currentTarget.style.color = "var(--cv-primary)";
             }}
           >
             <ChevronRight size={20} />
@@ -311,7 +311,7 @@ export default function VideoSlider() {
               <button
                 className="absolute -top-10 right-0 transition"
                 style={{ color: "#ffffff" }}
-                onMouseEnter={(e) => (e.currentTarget.style.color = "#F97316")}
+                onMouseEnter={(e) => (e.currentTarget.style.color = "var(--cv-accent)")}
                 onMouseLeave={(e) => (e.currentTarget.style.color = "#ffffff")}
                 onClick={closeVideo}
                 aria-label="Close video"
@@ -320,7 +320,7 @@ export default function VideoSlider() {
               </button>
               <div
                 className="rounded-2xl overflow-hidden bg-black"
-                style={{ border: "2px solid #F97316" }}
+                style={{ border: "2px solid var(--cv-accent)" }}
               >
                 <LazyVideo src={selectedVideo.videoUrl} isModal autoPlay />
               </div>

@@ -1,0 +1,22 @@
+import HeroSliderClient from "../../components/slider/Herosliderclient.jsx";
+import { serverFetch } from "@/lib/api/serverFetch.js";
+import { ENDPOINTS } from "@/lib/api/endpoints.js";
+
+export default async function HeroSlider() {
+  let banners = [];
+
+  try {
+    const { ok, data } = await serverFetch(`${ENDPOINTS.content.bannerActive}?position=HERO`, {
+      next: { revalidate: 300 }, // ISR: re-fetch every 5 minutes
+    });
+
+    if (ok) {
+      banners = data || [];
+    }
+  } catch (err) {
+    console.error("HeroSlider: banner fetch failed →", err);
+  }
+
+  // Banners already fetched on server — client gets data instantly, zero flash
+  return <HeroSliderClient initialBanners={banners} />;
+}

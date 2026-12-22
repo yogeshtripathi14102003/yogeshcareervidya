@@ -1,11 +1,8 @@
-
-
-
 "use client";
 
 import Footer from "@/app/layout/Footer.jsx";
 import { useState, useMemo, useCallback } from "react";
-import api from "@/utlis/api.js";
+import api from "@/lib/api";
 import Image from "next/image";
 import {
   Search,
@@ -18,9 +15,11 @@ import {
   X,
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
-import Bookcounsler from "../components/Bookcounsler.jsx";
+import { toast } from "sonner";
+import { useAuthDialog } from "@/features/auth";
 import Header from "@/app/layout/Header.jsx";
 import { useRouter } from "next/navigation";
+import { ENDPOINTS } from "@/lib/api/endpoints.js";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 const FALLBACK_AVATAR = "/images/default-avatar.png";
@@ -386,7 +385,7 @@ export default function TeamExpandContent() {
   } = useQuery({
     queryKey: ["team-mentors"],
     queryFn: async () => {
-      const res = await api.get("/api/v1/team");
+      const res = await api.get(ENDPOINTS.content.team);
       const list = Array.isArray(res.data) ? res.data : res.data?.data ?? [];
       return list;
     },
@@ -400,8 +399,12 @@ export default function TeamExpandContent() {
   const [selectedSpecialization, setSelectedSpecialization] = useState("");
   const [sortBy, setSortBy] = useState("experience-desc");
   const [page, setPage] = useState(1);
-  const [openBookModal, setOpenBookModal] = useState(false);
-  const [selectedMentor, setSelectedMentor] = useState(null);
+  const { openAuth } = useAuthDialog();
+  const bookSession = (mentor) =>
+    openAuth({
+      mode: "register",
+      onSuccess: () => toast.success(`Session request sent to ${mentor?.name || "our counsellor"}. We will call you shortly.`),
+    });
   const [showMobileFilter, setShowMobileFilter] = useState(false);
   const router = useRouter();
 
@@ -810,14 +813,11 @@ export default function TeamExpandContent() {
                     <MentorCard
                       key={m._id || m.id}
                       mentor={m}
-                      onBook={() => {
-                        setSelectedMentor(m);
-                        setOpenBookModal(true);
-                      }}
+                      onBook={() => bookSession(m)}
                       onDetail={() => {
                         const mentorId = m._id || m.id;
                         if (mentorId)
-                          router.push(`/our-Team/${mentorId}`);
+                          router.push(`/our-team/${mentorId}`);
                       }}
                     />
                   ))}
@@ -891,12 +891,6 @@ export default function TeamExpandContent() {
         </div>
       </div>
 
-      {openBookModal && selectedMentor && (
-        <Bookcounsler
-          mentor={selectedMentor}
-          onClose={() => setOpenBookModal(false)}
-        />
-      )}
       <Footer />
     </div>
   );

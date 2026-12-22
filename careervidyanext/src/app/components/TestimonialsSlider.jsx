@@ -108,18 +108,14 @@ export default function TestimonialsSlider() {
 
           {/* HEADING */}
           <div className="mb-10 text-center">
-            <h2 className="text-3xl md:text-4xl font-bold mb-3" style={{ color: "#1E3A8A" }}>
+            <h2 className="text-3xl md:text-4xl font-bold mb-3" style={{ color: "var(--cv-primary)" }}>
               Students Who Found Their 
-                        <span className="text-[#F97316]">  True Direction!</span>
+                        <span className="text-[var(--cv-accent)]">  True Direction!</span>
 
-              
             </h2>
             <p className="text-lg" style={{ color: "#64748B" }}>
               Read inspiring journeys with{" "}
-              {/* <span className="font-semibold" style={{ color: "#1E3A8A" }}>
-                Career Vidya
-              </span>. */}
-               <span className="font-semibold" style={{ color: "#F97316" }}>
+               <span className="font-semibold" style={{ color: "var(--cv-accent)" }}>
                 Career Vidya
               </span>.
             </p>
@@ -184,7 +180,7 @@ export default function TestimonialsSlider() {
                   {/* ARROW */}
                   <div
                     className="text-xl mb-3"
-                    style={{ color: "#F97316" }}
+                    style={{ color: "var(--cv-accent)" }}
                     aria-hidden="true"
                   >
                     ↓
@@ -214,7 +210,7 @@ export default function TestimonialsSlider() {
             height: 40px;
             border-radius: 50%;
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-            color: #1E3A8A;
+            color: var(--cv-primary);
           }
 
           .swiper-button-next::after,

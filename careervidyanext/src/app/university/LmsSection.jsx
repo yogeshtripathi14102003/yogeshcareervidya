@@ -18,11 +18,10 @@ import {
   Calendar,
   Smartphone,
 } from "lucide-react";
-import { cleanHtml } from "@/utlis/cleanHtml.js";
+import { cleanHtml } from "@/lib/cleanHtml.js";
 
 import { useAuth } from "@/context/AuthContext.jsx";
-import AuthModal from "@/app/university/AuthModal.jsx";
-import Applictionpopup from "@/app/university/Applictionpopup.jsx";
+import { useApplyAction } from "@/features/auth";
 
 /* ═══════════════════════════════════════════════
    SMART ICON — Feature text ke hisaab se
@@ -57,11 +56,8 @@ const getFeatureIcon = (text) => {
 export default function LmsSection({ data }) {
   const [hoveredIndex, setHoveredIndex] = useState(null);
 
-  const { isAuthenticated, isLoading: authLoading } = useAuth();
-  const [authOpen, setAuthOpen] = useState(false);
-  const [pendingAction, setPendingAction] = useState(null);
-
-  const [popupOpen, setPopupOpen] = useState(false);
+  const { isLoading: authLoading } = useAuth();
+  const apply = useApplyAction();
 
   const lms = data?.lms || {};
   const heading = lms.heading || "Learning Management System (LMS)";
@@ -72,25 +68,7 @@ export default function LmsSection({ data }) {
 
   const hasContent = heading || description || features.length > 0 || image;
 
-  const openActionPopup = (type) => {
-    if (authLoading) return;
-    if (isAuthenticated) {
-      setPopupOpen(true);
-    } else {
-      setPendingAction(type);
-      setAuthOpen(true);
-    }
-  };
-
-  const handleAuthSuccess = () => {
-    setAuthOpen(false);
-    if (pendingAction) {
-      setTimeout(() => {
-        setPopupOpen(true);
-        setPendingAction(null);
-      }, 250);
-    }
-  };
+  const openActionPopup = () => apply();
 
   if (!hasContent) return null;
 
@@ -270,29 +248,6 @@ export default function LmsSection({ data }) {
           </div>
         </div>
       </section>
-
-      {/* AUTH MODAL */}
-      {authOpen && (
-        <AuthModal
-          onClose={() => {
-            setAuthOpen(false);
-            setPendingAction(null);
-          }}
-          defaultTab="login"
-          onSuccess={handleAuthSuccess}
-          universityName={data?.name || ""}
-        />
-      )}
-
-      {/* APPLICATION POPUP */}
-      {popupOpen && (
-        <Applictionpopup
-          open={popupOpen}
-          onClose={() => setPopupOpen(false)}
-          type="apply"
-          universityName={data?.name || ""}
-        />
-      )}
     </>
   );
 }

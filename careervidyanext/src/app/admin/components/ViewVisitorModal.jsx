@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import api from "@/utlis/api";
+import api from "@/lib/api";
 import { X, MapPin, Monitor, Clock, Tag } from "lucide-react";
+import { ENDPOINTS } from "@/lib/api/endpoints.js";
 
 export default function ViewVisitorModal({ visitorId, onClose }) {
   const [visitor, setVisitor] = useState(null);
@@ -12,7 +13,7 @@ export default function ViewVisitorModal({ visitorId, onClose }) {
   useEffect(() => {
     if (!visitorId) return;
     api
-      .get(`/api/v1/visitor/${visitorId}`)
+      .get(ENDPOINTS.visitor.byId(visitorId))
       .then((res) => setVisitor(res.data.visitor))
       .catch((err) => console.error(err));
   }, [visitorId]);
@@ -21,7 +22,7 @@ export default function ViewVisitorModal({ visitorId, onClose }) {
     if (!visitor?.sessionId) return;
     setJourneyLoading(true);
     api
-      .get(`/api/v1/analytics/visitor-journey/${visitor.sessionId}`)
+      .get(ENDPOINTS.analytics.visitorJourney(visitor.sessionId))
       .then((res) => setJourney(res.data?.timeline || []))
       .catch((err) => console.error(err))
       .finally(() => setJourneyLoading(false));

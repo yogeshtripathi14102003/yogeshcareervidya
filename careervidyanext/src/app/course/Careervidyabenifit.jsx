@@ -1,16 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Image from "next/image";
-import Signup from "@/app/signup/page.jsx";
+import { useAuthDialog } from "@/features/auth";
+import { useIsGuest } from "@/features/auth/GuestOnly.jsx";
 
 /* ═══════════════════════════════════════════════
    LOGIN CHECK
 ═══════════════════════════════════════════════ */
-const isLoggedIn = () => {
-  if (typeof window === "undefined") return false;
-  return !!localStorage.getItem("accessToken");
-};
 
 /* Partner logos - EMI/Loan partners */
 const partners = [
@@ -26,28 +22,17 @@ export default function Careervidyabenifit({
   courseBenifit = [],
   courseTitle,
 }) {
-  const [showSignup, setShowSignup] = useState(false);
-  const [loggedIn, setLoggedIn] = useState(false);
+  const { openAuth } = useAuthDialog();
+  const loggedIn = !useIsGuest();
 
   /* LOGIN STATE — Live update */
-  useEffect(() => {
-    const check = () => setLoggedIn(isLoggedIn());
-    check();
-
-    window.addEventListener("storage", check);
-    window.addEventListener("focus", check);
-    return () => {
-      window.removeEventListener("storage", check);
-      window.removeEventListener("focus", check);
-    };
-  }, []);
 
   if (!courseBenifit || courseBenifit.length === 0) return null;
 
   /* HANDLE BUTTON CLICK */
   const handleActionClick = (action) => {
-    if (!isLoggedIn()) {
-      setShowSignup(true);
+    if (!loggedIn) {
+      openAuth();
       return;
     }
 
@@ -182,12 +167,6 @@ export default function Careervidyabenifit({
       </section>
 
       {/* SIGNUP MODAL */}
-      {showSignup && (
-        <Signup
-          onClose={() => setShowSignup(false)}
-          courseName={courseTitle}
-        />
-      )}
     </>
   );
 }

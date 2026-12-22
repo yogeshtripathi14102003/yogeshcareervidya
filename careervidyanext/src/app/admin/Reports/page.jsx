@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import api from "@/utlis/api.js";
+import api from "@/lib/api";
 import { FileSpreadsheet, FileText, FileDown, Calendar } from "lucide-react";
+import { ENDPOINTS } from "@/lib/api/endpoints.js";
 
 const PERIODS = [
   { value: "daily", label: "Daily" },
@@ -20,7 +21,7 @@ export default function ReportsPage() {
   const fetchPreview = async () => {
     setLoading(true);
     try {
-      const res = await api.get("/api/v1/reports/preview", { params: { period } });
+      const res = await api.get(ENDPOINTS.reports.preview, { params: { period } });
       setReport(res.data?.data);
     } catch (err) {
       console.error(err);
@@ -116,7 +117,7 @@ export default function ReportsPage() {
                 loading={exporting === "xlsx"}
                 onClick={() => {
                   setExporting("xlsx");
-                  downloadFile("/api/v1/reports/export/spreadsheet?format=xlsx", `report-${period}.xlsx`);
+                  downloadFile(`${ENDPOINTS.reports.spreadsheet}?format=xlsx`, `report-${period}.xlsx`);
                 }}
               />
               <ExportButton
@@ -125,7 +126,7 @@ export default function ReportsPage() {
                 loading={exporting === "csv"}
                 onClick={() => {
                   setExporting("csv");
-                  downloadFile("/api/v1/reports/export/spreadsheet?format=csv", `report-${period}.csv`);
+                  downloadFile(`${ENDPOINTS.reports.spreadsheet}?format=csv`, `report-${period}.csv`);
                 }}
               />
               <ExportButton
@@ -134,7 +135,7 @@ export default function ReportsPage() {
                 loading={exporting === "pdf"}
                 onClick={() => {
                   setExporting("pdf");
-                  downloadFile("/api/v1/reports/export/pdf", `report-${period}.pdf`);
+                  downloadFile(ENDPOINTS.reports.pdf, `report-${period}.pdf`);
                 }}
               />
             </div>

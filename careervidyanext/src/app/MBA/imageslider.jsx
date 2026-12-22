@@ -2,7 +2,8 @@
 
 import React, { useEffect, useState } from "react";
 import Image from "next/image";
-import api from "@/utlis/api.js";
+import api from "@/lib/api";
+import { ENDPOINTS } from "@/lib/api/endpoints.js";
 
 export default function LogoSlider() {
   const [logos, setLogos] = useState([]);
@@ -11,7 +12,7 @@ export default function LogoSlider() {
   useEffect(() => {
     const fetchLogos = async () => {
       try {
-        const res = await api.get("/api/v1/ourstudent");
+        const res = await api.get(ENDPOINTS.content.ourStudents);
         const data = res.data?.data || res.data || [];
 
         const uniqueCompanies = [];

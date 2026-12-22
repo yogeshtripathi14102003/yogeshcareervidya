@@ -1,7 +1,5 @@
-export const metadata = {
-  title: "Coming Soon",
-  robots: { index: false, follow: true },
-};
+import { pageMetadata } from "@/lib/seo";
+export const metadata = pageMetadata("/coming-soon");
 
 export default function ComingSoonLayout({ children }) {
   return children;

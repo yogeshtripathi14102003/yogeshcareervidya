@@ -6,8 +6,6 @@ const applySchema = new mongoose.Schema(
     email: { type: String, required: true },
     phone: { type: String },
 
-  
-
     expectedSalary: {
       type: String,
       minlength: 1,

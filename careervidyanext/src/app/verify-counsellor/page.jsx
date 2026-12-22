@@ -5,8 +5,9 @@ import Image from "next/image";
 import Link from "next/link";
 import { FiInfo, FiCheckCircle, FiShield, FiX, FiMail, FiPhone, FiLock, FiArrowRight } from "react-icons/fi";
 import { toast } from "sonner";
-import api from "@/utlis/api.js"; // Ensure this path is correct for your project
+import api from "@/lib/api"; // Ensure this path is correct for your project
 import Header from "../layout/Header.jsx"; // Ensure this path is correct for your project
+import { ENDPOINTS } from "@/lib/api/endpoints.js";
 export default function VerifyAdvisorPage() {
   // ── Modal State ──
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -37,7 +38,7 @@ export default function VerifyAdvisorPage() {
     try {
       setLoading(true);
       // Replace with your actual API call
-      await api.post("/api/v1/send-otp", { emailOrPhone: identifier, purpose: "login" });
+      await api.post(ENDPOINTS.auth.sendOtp, { emailOrPhone: identifier, purpose: "login" });
       toast.success("OTP Sent Successfully ✅");
       setOtpSent(true);
     } catch (error) {
@@ -55,7 +56,7 @@ export default function VerifyAdvisorPage() {
     }
     try {
       setLoading(true);
-      const res = await api.post("/api/v1/verify-otp", {
+      const res = await api.post(ENDPOINTS.auth.verifyOtp, {
         emailOrPhone: identifier,
         otp,
         purpose: "login",
@@ -150,7 +151,7 @@ export default function VerifyAdvisorPage() {
 
           {/* Footer Note */}
           <p className="mt-8 text-xs text-[var(--cv-neutral-mid)]">
-            By proceeding, you agree to our <Link href="/Terms&Conditions" className="underline hover:text-[var(--cv-primary)]">Terms of Service</Link> and <Link href="/PrivacyPolicy" className="underline hover:text-[var(--cv-primary)]">Privacy Policy</Link>.
+            By proceeding, you agree to our <Link href="/terms-and-conditions" className="underline hover:text-[var(--cv-primary)]">Terms of Service</Link> and <Link href="/privacy-policy" className="underline hover:text-[var(--cv-primary)]">Privacy Policy</Link>.
           </p>
 
         </div>

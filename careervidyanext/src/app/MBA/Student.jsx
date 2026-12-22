@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import api from "@/utlis/api.js";
+import api from "@/lib/api";
 import { Swiper, SwiperSlide } from "swiper/react";
 import { Autoplay } from "swiper/modules";
 import "swiper/css";
+import { ENDPOINTS } from "@/lib/api/endpoints.js";
 
 export default function StudentPlacementSlider() {
   const [students, setStudents] = useState([]);
@@ -13,7 +14,7 @@ export default function StudentPlacementSlider() {
   useEffect(() => {
     const fetchStudents = async () => {
       try {
-        const res = await api.get("/api/v1/ourstudent");
+        const res = await api.get(ENDPOINTS.content.ourStudents);
         if (res.data.success) {
           setStudents(res.data.data);
         }

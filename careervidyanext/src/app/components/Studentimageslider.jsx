@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useState, useRef } from "react";
-import api from "@/utlis/api.js";
+import api from "@/lib/api";
 import { Swiper, SwiperSlide } from "swiper/react";
 import { Autoplay, FreeMode } from "swiper/modules";
 import "swiper/css";
 import "swiper/css/free-mode";
+import { ENDPOINTS } from "@/lib/api/endpoints.js";
 
 export default function StudentPlacementSlider() {
   const [students, setStudents] = useState([]);
@@ -19,7 +20,7 @@ export default function StudentPlacementSlider() {
 
     const fetchStudents = async () => {
       try {
-        const res = await api.get("/api/v1/ourstudent");
+        const res = await api.get(ENDPOINTS.content.ourStudents);
 
         if (res.data.success && Array.isArray(res.data.data)) {
           setStudents(res.data.data);
@@ -74,7 +75,7 @@ export default function StudentPlacementSlider() {
             <span
               className="px-6 py-2 rounded-full text-sm md:text-base font-bold shadow-lg inline-block !text-white"
               style={{
-                background: "linear-gradient(180deg, #ec7425, #c15304)",
+                background: "linear-gradient(180deg, var(--cv-accent), var(--cv-accent-dark))",
               }}
             >
               #VidyaHaiTohSuccessHai!
@@ -108,7 +109,7 @@ export default function StudentPlacementSlider() {
                 className="bg-white h-40 md:h-44 rounded-lg overflow-hidden shadow-md hover:shadow-xl transition-shadow duration-300"
                 style={{ border: "2px solid transparent" }}
                 onMouseEnter={(e) => {
-                  e.currentTarget.style.borderColor = "#F97316";
+                  e.currentTarget.style.borderColor = "var(--cv-accent)";
                 }}
                 onMouseLeave={(e) => {
                   e.currentTarget.style.borderColor = "transparent";

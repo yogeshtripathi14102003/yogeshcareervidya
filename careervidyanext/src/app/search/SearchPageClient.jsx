@@ -4,7 +4,9 @@ import { useState, useEffect, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
-import api from "@/utlis/api.js";
+import api from "@/lib/api";
+import { assetUrl } from "@/lib/api/assets.js";
+import { ENDPOINTS } from "@/lib/api/endpoints.js";
 
 const APPROVAL_LIST = ["UGC", "AICTE", "NAAC"];
 const PAGE_SIZE = 5;
@@ -27,7 +29,7 @@ const resolveUniversityImage = (uni) => {
   const raw = uni?.universityImage;
   if (!raw) return null;
   if (raw.startsWith("http")) return raw;
-  return `${process.env.NEXT_PUBLIC_API_URL}/${raw.replace(/^\/+/, "")}`;
+  return assetUrl(raw);
 };
 
 const toNumber = (val) => {
@@ -252,8 +254,8 @@ const SearchContent = () => {
     setLoading(true);
     try {
       const [uniRes, courseRes] = await Promise.all([
-        api.get(`/api/v1/university/search/all?query=${q}`),
-        api.get(`/api/v1/course/search?query=${q}`),
+        api.get(`${ENDPOINTS.university.search}?query=${q}`),
+        api.get(`${ENDPOINTS.course.search}?query=${q}`),
       ]);
       setSearchResults(uniRes.data.data || []);
       setCourseResults(courseRes.data.data || []);

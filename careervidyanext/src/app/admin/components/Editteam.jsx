@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import api from "@/utlis/api.js";
+import api from "@/lib/api";
+import { ENDPOINTS } from "@/lib/api/endpoints.js";
 
 const inputStyle = {
   width: "100%",
@@ -120,7 +121,7 @@ export default function EditTeamMember({ member, onEditSuccess }) {
 
       if (formData.image) data.append("image", formData.image);
 
-      await api.put(`/api/v1/team/${member._id}`, data, {
+      await api.put(ENDPOINTS.content.teamById(member._id), data, {
         headers: { "Content-Type": "multipart/form-data" },
       });
 

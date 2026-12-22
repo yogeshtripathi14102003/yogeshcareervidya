@@ -1,5 +1,7 @@
 import multer from "multer";
 import fs from "fs";
+import crypto from "crypto";
+import path from "path";
 
 const createLocalUploader = ({
   folder = "uploads/documents",
@@ -16,9 +18,10 @@ const createLocalUploader = ({
       cb(null, folder);
     },
     filename: (req, file, cb) => {
-      const uniqueName =
-        Date.now() + "-" + file.originalname.replace(/\s+/g, "_");
-      cb(null, uniqueName);
+      // 128-bit random name: these are Aadhaar/PAN scans served from /uploads, so the URL must not be guessable
+      // (the old "<timestamp>-<original name>" was). The original name is kept in the DB (fileName).
+      const ext = path.extname(file.originalname).toLowerCase().replace(/[^.a-z0-9]/g, "");
+      cb(null, `${crypto.randomBytes(16).toString("hex")}${ext}`);
     },
   });
 
@@ -29,10 +32,7 @@ const createLocalUploader = ({
     if (allowed.includes(ext)) {
       cb(null, true);
     } else {
-      cb(
-        new Error("❌ Only PDF, DOC, DOCX, JPG, PNG, WEBP allowed!"),
-        false
-      );
+      cb(Object.assign(new Error("Only PDF, DOC, DOCX, JPG, PNG, WEBP allowed"), { statusCode: 400 }), false);
     }
   };
 

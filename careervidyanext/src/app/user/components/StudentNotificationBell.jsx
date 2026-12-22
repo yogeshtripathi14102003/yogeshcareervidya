@@ -2,9 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import api from "@/utlis/api.js";
-import { connectSocket } from "@/utlis/socket.js";
+import api from "@/lib/api";
+import { connectSocket } from "@/lib/socket.js";
 import { Bell, X, MessageSquare } from "lucide-react";
+import { ENDPOINTS } from "@/lib/api/endpoints.js";
 
 export default function StudentNotificationBell() {
   const router = useRouter();
@@ -16,7 +17,7 @@ export default function StudentNotificationBell() {
 
   const fetchNotifications = async () => {
     try {
-      const res = await api.get("/api/v1/students/notifications", { params: { limit: 30 } });
+      const res = await api.get(ENDPOINTS.students.notifications, { params: { limit: 30 } });
       setNotifications(res.data?.data || []);
       setUnreadCount(res.data?.unreadCount || 0);
     } catch (err) {
@@ -61,7 +62,7 @@ export default function StudentNotificationBell() {
     setUnreadCount(0);
     setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
     try {
-      await api.patch("/api/v1/students/notifications/read");
+      await api.patch(ENDPOINTS.students.notificationsRead);
     } catch (err) {
       console.error(err);
     }

@@ -1,9 +1,8 @@
-
-
 "use client";
 import Image from "next/image";
 import React, { useEffect, useRef, useState } from "react";
-import Siginup from "@/app/signup/Siginup.jsx";
+import { useAuthDialog } from "@/features/auth";
+import GuestOnly from "@/features/auth/GuestOnly.jsx";
 
 /* ========= SCROLL ANIMATION HOOK ========= */
 function useScrollReveal(threshold = 0.1) {
@@ -88,7 +87,7 @@ export default function AdmissionProcess() {
   const diagram = useScrollReveal(0.1);
   const button = useScrollReveal(0.1);
 
-  const [openSignup, setOpenSignup] = useState(false);
+  const { openAuth } = useAuthDialog();
   // activeStep now drives BOTH desktop hover/focus AND mobile tap — one source of truth
   const [activeStep, setActiveStep] = useState(null);
 
@@ -170,7 +169,7 @@ export default function AdmissionProcess() {
           }`}
         >
           <span className="text-[#0056B3]">Admission Process</span>
-          <span className="text-[#F97316]">  With Universities</span>
+          <span className="text-[var(--cv-accent)]">  With Universities</span>
         </h2>
 
         {/* Step progress helper text (screen-reader + visual) */}
@@ -201,7 +200,7 @@ export default function AdmissionProcess() {
               <path d="M 280 460 A 200 200 0 0 1 680 460" fill="#FFEDD5" opacity="0.35" />
               <path
                 d="M 320 460 A 160 160 0 0 1 640 460"
-                stroke="#c15304"
+                stroke="var(--cv-accent-dark)"
                 strokeWidth="1.8"
                 className={reduceMotion ? "" : "animate-flow-dash"}
                 fill="none"
@@ -209,23 +208,23 @@ export default function AdmissionProcess() {
               />
 
               {/* Connecting Paths */}
-              <path d="M 230 330 C 300 330, 350 380, 360 390" stroke={activeStep === 1 ? "#0056B3" : "#c15304"} strokeWidth={activeStep === 1 ? "2.5" : "1.5"} fill="none" className="transition-all duration-300" />
-              <path d="M 230 130 C 340 130, 390 310, 410 350" stroke={activeStep === 2 ? "#0056B3" : "#c15304"} strokeWidth={activeStep === 2 ? "2.5" : "1.5"} fill="none" className="transition-all duration-300" />
-              <path d="M 480 140 L 480 325" stroke={activeStep === 3 ? "#0056B3" : "#c15304"} strokeWidth={activeStep === 3 ? "2.5" : "1.5"} fill="none" className="transition-all duration-300" />
-              <path d="M 730 130 C 620 130, 570 310, 550 350" stroke={activeStep === 4 ? "#0056B3" : "#c15304"} strokeWidth={activeStep === 4 ? "2.5" : "1.5"} fill="none" className="transition-all duration-300" />
-              <path d="M 730 330 C 660 330, 610 380, 600 390" stroke={activeStep === 5 ? "#0056B3" : "#c15304"} strokeWidth={activeStep === 5 ? "2.5" : "1.5"} fill="none" className="transition-all duration-300" />
+              <path d="M 230 330 C 300 330, 350 380, 360 390" stroke={activeStep === 1 ? "#0056B3" : "var(--cv-accent-dark)"} strokeWidth={activeStep === 1 ? "2.5" : "1.5"} fill="none" className="transition-all duration-300" />
+              <path d="M 230 130 C 340 130, 390 310, 410 350" stroke={activeStep === 2 ? "#0056B3" : "var(--cv-accent-dark)"} strokeWidth={activeStep === 2 ? "2.5" : "1.5"} fill="none" className="transition-all duration-300" />
+              <path d="M 480 140 L 480 325" stroke={activeStep === 3 ? "#0056B3" : "var(--cv-accent-dark)"} strokeWidth={activeStep === 3 ? "2.5" : "1.5"} fill="none" className="transition-all duration-300" />
+              <path d="M 730 130 C 620 130, 570 310, 550 350" stroke={activeStep === 4 ? "#0056B3" : "var(--cv-accent-dark)"} strokeWidth={activeStep === 4 ? "2.5" : "1.5"} fill="none" className="transition-all duration-300" />
+              <path d="M 730 330 C 660 330, 610 380, 600 390" stroke={activeStep === 5 ? "#0056B3" : "var(--cv-accent-dark)"} strokeWidth={activeStep === 5 ? "2.5" : "1.5"} fill="none" className="transition-all duration-300" />
 
               {/* Glowing Connection Nodes — filled + white ring so they pop against the background */}
-              <circle cx="360" cy="390" r="6" fill={activeStep === 1 ? "#0056B3" : "#c15304"} stroke="#FFFFFF" strokeWidth="3" />
-              <circle cx="410" cy="350" r="6" fill={activeStep === 2 ? "#0056B3" : "#c15304"} stroke="#FFFFFF" strokeWidth="3" />
-              <circle cx="480" cy="325" r="6" fill={activeStep === 3 ? "#0056B3" : "#c15304"} stroke="#FFFFFF" strokeWidth="3" />
-              <circle cx="550" cy="350" r="6" fill={activeStep === 4 ? "#0056B3" : "#c15304"} stroke="#FFFFFF" strokeWidth="3" />
-              <circle cx="600" cy="390" r="6" fill={activeStep === 5 ? "#0056B3" : "#c15304"} stroke="#FFFFFF" strokeWidth="3" />
+              <circle cx="360" cy="390" r="6" fill={activeStep === 1 ? "#0056B3" : "var(--cv-accent-dark)"} stroke="#FFFFFF" strokeWidth="3" />
+              <circle cx="410" cy="350" r="6" fill={activeStep === 2 ? "#0056B3" : "var(--cv-accent-dark)"} stroke="#FFFFFF" strokeWidth="3" />
+              <circle cx="480" cy="325" r="6" fill={activeStep === 3 ? "#0056B3" : "var(--cv-accent-dark)"} stroke="#FFFFFF" strokeWidth="3" />
+              <circle cx="550" cy="350" r="6" fill={activeStep === 4 ? "#0056B3" : "var(--cv-accent-dark)"} stroke="#FFFFFF" strokeWidth="3" />
+              <circle cx="600" cy="390" r="6" fill={activeStep === 5 ? "#0056B3" : "var(--cv-accent-dark)"} stroke="#FFFFFF" strokeWidth="3" />
             </svg>
 
             {/* CENTER BRANDING HUB — circular badge, gently animated, perfectly centered */}
             <div className="absolute left-1/2 -translate-x-1/2 bottom-[15px] w-[100px] h-[100px] bg-white border border-slate-200 shadow-lg rounded-full z-20 hover:scale-105 transition-transform duration-300 flex items-center justify-center p-3 animate-float">
-              <div className="absolute inset-0 rounded-full ring-2 ring-[#c15304]/20 animate-pulse-ring" />
+              <div className="absolute inset-0 rounded-full ring-2 ring-[var(--cv-accent-dark)]/20 animate-pulse-ring" />
               <div className="relative w-full h-full flex items-center justify-center">
                 <Image
                   src="/images/n12.png"
@@ -317,10 +316,11 @@ export default function AdmissionProcess() {
 
         {/* APPLY NOW BUTTON + micro-copy */}
         <div className="flex flex-col items-center mt-8 gap-2">
+          <GuestOnly>
           <button
             ref={button.ref}
-            onClick={() => setOpenSignup(true)}
-         className={`inline-block bg-[#c15304] cursor-pointer text-white font-black px-10 py-3 rounded text-xs md:text-sm uppercase tracking-widest transition-all duration-700 delay-200 shadow-md active:scale-95
+            onClick={() => openAuth()}
+         className={`inline-block bg-[var(--cv-accent-dark)] cursor-pointer text-white font-black px-10 py-3 rounded text-xs md:text-sm uppercase tracking-widest transition-all duration-700 delay-200 shadow-md active:scale-95
             ${
               button.visible
                 ? "opacity-100 translate-y-0"
@@ -329,6 +329,7 @@ export default function AdmissionProcess() {
           >
             Find My Best Course
           </button>
+          </GuestOnly>
           <p className="text-[11px] text-slate-500 font-medium">
             Free counselling &bull; No hidden fees
           </p>
@@ -336,7 +337,6 @@ export default function AdmissionProcess() {
       </section>
 
       {/* SIGNUP / ADMISSION FORM MODAL IMPORT */}
-      {openSignup && <Siginup onClose={() => setOpenSignup(false)} />}
     </>
   );
 }
@@ -374,7 +374,7 @@ function CompactCard({
         active
           ? "border-[#0056B3] shadow-lg -translate-y-1 ring-2 ring-[#0056B3]/10"
           : highlight
-          ? "border-[#c15304] shadow-md ring-1 ring-[#c15304]/20"
+          ? "border-[var(--cv-accent-dark)] shadow-md ring-1 ring-[var(--cv-accent-dark)]/20"
           : "border-slate-200/90 shadow-xs hover:border-[#0056B3] hover:shadow-md hover:-translate-y-1"
       }`}
     >
@@ -420,7 +420,7 @@ function CompactCard({
             : undefined
         }
       >
-        <span className="text-[9px] font-extrabold text-[#c15304] uppercase tracking-wider block mb-0.5">
+        <span className="text-[9px] font-extrabold text-[var(--cv-accent-dark)] uppercase tracking-wider block mb-0.5">
           Process Step
         </span>
         <p className="text-[10px] text-slate-500 leading-relaxed font-normal">
@@ -431,425 +431,3 @@ function CompactCard({
   );
 }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-// "use client";
-// import React, { useState } from "react";
-// import Siginup from "@/app/signup/Siginup.jsx";
-
-// // 🔥 EXACT CONTENT FROM SCREENSHOT
-// const comparisonSteps = [
-//   {
-//     id: 1,
-//     title: "Get Your Career Match",
-//     description:
-//       "Take our free career compass personality quiz and get top career options for you.",
-//     icon: (
-//       <svg
-//         className="w-8 h-8 text-slate-800"
-//         fill="none"
-//         stroke="currentColor"
-//         strokeWidth="1.5"
-//         viewBox="0 0 24 24"
-//       >
-//         <path
-//           strokeLinecap="round"
-//           strokeLinejoin="round"
-//           d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
-//         />
-//       </svg>
-//     ),
-//   },
-//   {
-//     id: 2,
-//     title: "Apply With One Form",
-//     description:
-//       "One platform to apply to 2000+ esteemed universities",
-//     icon: (
-//       <svg
-//         className="w-8 h-8 text-slate-800"
-//         fill="none"
-//         stroke="currentColor"
-//         strokeWidth="1.5"
-//         viewBox="0 0 24 24"
-//       >
-//         <path
-//           strokeLinecap="round"
-//           strokeLinejoin="round"
-//           d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-//         />
-//       </svg>
-//     ),
-//   },
-//   {
-//     id: 3,
-//     title: "Track Applications in One Place",
-//     description:
-//       "Apply to and manage all university applications through My Profile",
-//     icon: (
-//       <svg
-//         className="w-8 h-8 text-slate-800"
-//         fill="none"
-//         stroke="currentColor"
-//         strokeWidth="1.5"
-//         viewBox="0 0 24 24"
-//       >
-//         <path
-//           strokeLinecap="round"
-//           strokeLinejoin="round"
-//           d="M8 14v3m4-3v3m4-3v3M3 21h18M3 10h18M3 7l9-4 9 4M4 10h16v11H4V10z"
-//         />
-//       </svg>
-//     ),
-//   },
-//   {
-//     id: 4,
-//     title: "Talk to Admission Experts",
-//     description:
-//       "Get free personalised expert guidance on universities & courses",
-//     icon: (
-//       <svg
-//         className="w-8 h-8 text-slate-800"
-//         fill="none"
-//         stroke="currentColor"
-//         strokeWidth="1.5"
-//         viewBox="0 0 24 24"
-//       >
-//         <path
-//           strokeLinecap="round"
-//           strokeLinejoin="round"
-//           d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"
-//         />
-//       </svg>
-//     ),
-//   },
-//   {
-//     id: 5,
-//     title: "Easy Apply in 5 mins",
-//     description:
-//       "Fill your university applications in 5 minutes or less.",
-//     icon: (
-//       <svg
-//         className="w-8 h-8 text-slate-800"
-//         fill="none"
-//         stroke="currentColor"
-//         strokeWidth="1.5"
-//         viewBox="0 0 24 24"
-//       >
-//         <path
-//           strokeLinecap="round"
-//           strokeLinejoin="round"
-//           d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
-//         />
-//       </svg>
-//     ),
-//   },
-//   {
-//     id: 6,
-//     title: "Get Exciting Rewards",
-//     description:
-//       "Win amazing rewards and cash-backs while applying",
-//     icon: (
-//       <svg
-//         className="w-8 h-8 text-slate-800"
-//         fill="none"
-//         stroke="currentColor"
-//         strokeWidth="1.5"
-//         viewBox="0 0 24 24"
-//       >
-//         <path
-//           strokeLinecap="round"
-//           strokeLinejoin="round"
-//           d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z"
-//         />
-//       </svg>
-//     ),
-//   },
-// ];
-
-// export default function CounsellingCompareSimple() {
-//   const [openSignup, setOpenSignup] = useState(false);
-
-//   return (
-//     <>
-//       <section className="w-full bg-[#FAF8F5] py-12 md:py-16 font-sans">
-//         {/* HEADING */}
-//         <div className="max-w-3xl mx-auto px-4 text-center">
-//           <h2 className="text-2xl md:text-2xl font-bold text-[#0056B3] leading-tight">
-// Choosing the Right University for Your Career Can Be Confusing          </h2>
-//           <p className="text-sm text-slate-500 mt-3 font-medium">
-//             We're here to guide you at every step of your journey.
-//           </p>
-//         </div>
-
-//         {/* 🔥 BLUE CARDS GRID (Exact Screenshot Style) */}
-//         <div className="max-w-6xl mx-auto px-4 mt-10">
-//           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-//             {comparisonSteps.map((step) => (
-//               <SimpleCard key={step.id} item={step} />
-//             ))}
-//           </div>
-//         </div>
-
-//         {/* DO BUTTONS */}
-//         <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mt-12 px-4">
-//           {/* Button 1: Primary (Orange) */}
-//           <button
-//             onClick={() => setOpenSignup(true)}
-//             className="w-full sm:w-auto bg-[#c15304] hover:bg-[#a04503] text-white font-bold px-8 py-3.5 rounded-md text-sm transition-all duration-300 shadow-md hover:shadow-lg active:scale-95"
-//           >
-//             Let's start your application
-//           </button>
-
-//           {/* Button 2: Secondary (Outline) */}
-//           <button
-//             onClick={() => {
-//               console.log("Talk to a college expert clicked");
-//             }}
-//             className="w-full sm:w-auto bg-white hover:bg-slate-50 text-slate-800 font-bold px-8 py-3.5 rounded-md text-sm border-2 border-slate-300 hover:border-[#0056B3] transition-all duration-300 shadow-sm hover:shadow-md active:scale-95"
-//           >
-//             Talk to a  expert
-//           </button>
-//         </div>
-//       </section>
-
-//       {openSignup && <Siginup onClose={() => setOpenSignup(false)} />}
-//     </>
-//   );
-// }
-
-// // 🔥 CARD COMPONENT (Blue Background, Text Left, Icon Right)
-// function SimpleCard({ item }) {
-//   return (
-//     <div className="bg-[#4356D6] rounded-md p-5 flex items-center justify-between gap-4 shadow-sm hover:shadow-md transition-all duration-300">
-//       {/* Left Side: Text */}
-//       <div className="flex-1">
-//         <h3 className="text-white font-bold text-base leading-tight mb-1.5">
-//           {item.title}
-//         </h3>
-//         <p className="text-blue-100 text-xs leading-relaxed font-normal">
-//           {item.description}
-//         </p>
-//       </div>
-
-//       {/* Right Side: Icon in White Box */}
-//       <div className="w-16 h-16 bg-white rounded-md flex items-center justify-center shrink-0">
-//         {item.icon}
-//       </div>
-//     </div>
-//   );
-// }
-
-
-
-//  "use client";
-
-// import React, { useState } from "react";
-// import Image from "next/image";
-// import Siginup from "@/app/signup/Siginup.jsx";
-
-// // 🔥 CONTENT + IMAGE MAPPING
-// const comparisonSteps = [
-//   {
-//     id: 1,
-//     title: "Get Your Career Match",
-//     description:
-//       "Take our free career compass personality quiz and get top career options for you.",
-//     image: "/images/career.png",
-//   },
-//   {
-//     id: 2,
-//     title: "Apply With One Form",
-//     description:
-//       "One platform to apply to 2000+ esteemed universities",
-//     image: "/images/apply with one form.png",
-//   },
-//   {
-//     id: 3,
-//     title: "Track Applications in One Place",
-//     description:
-//       "Apply to and manage all university applications through My Profile",
-//     image: "/images/track application.png",
-//   },
-//   {
-//     id: 4,
-//     title: "Talk to Admission Experts",
-//     description:
-//       "Get free personalised expert guidance on universities & courses",
-//     image: "/images/talk to expert.png",
-//   },
-//   {
-//     id: 5,
-//     title: "Easy Apply in 5 mins",
-//     description:
-//       "Fill your university applications in 5 minutes or less.",
-//     image: "/images/apply in 5 mints.png",
-//   },
-//   {
-//     id: 6,
-//     title: "Get Exciting Rewards",
-//     description:
-//       "Win amazing rewards and cash-backs while applying",
-//     image: "/images/rewards.png",
-//   },
-// ];
-
-// export default function CounsellingCompareSimple() {
-//   const [openSignup, setOpenSignup] = useState(false);
-
-//   return (
-//     <>
-//       <section className="w-full bg-[#FAF8F5] py-12 md:py-16 font-sans">
-
-//         {/* HEADING */}
-//         <div className="max-w-3xl mx-auto px-4 text-center">
-//           <h2 className="text-2xl md:text-2xl font-bold text-[#0056B3] leading-tight">
-//             Choosing the Right University for Your Career Can Be Confusing
-//           </h2>
-
-//           <p className="text-sm text-slate-500 mt-3 font-medium">
-//             We're here to guide you at every step of your journey.
-//           </p>
-//         </div>
-
-//         {/* CARDS GRID */}
-//         <div className="max-w-6xl mx-auto px-4 mt-10">
-//           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-//             {comparisonSteps.map((step) => (
-//               <SimpleCard key={step.id} item={step} />
-//             ))}
-//           </div>
-//         </div>
-
-//         {/* BUTTONS */}
-//         <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mt-12 px-4">
-
-//           {/* PRIMARY BUTTON */}
-//           <button
-//             onClick={() => setOpenSignup(true)}
-//             className="
-//               cursor-pointer
-//               w-full sm:w-auto
-//               bg-[#c15304]
-//               hover:bg-[#a04503]
-//               text-white
-//               font-bold
-//               px-8
-//               py-3.5
-//               rounded-md
-//               text-sm
-//               transition-all
-//               duration-300
-//               shadow-md
-//               hover:shadow-lg
-//               active:scale-95
-//             "
-//           >
-//             Let's start your application
-//           </button>
-
-//           {/* SECONDARY BUTTON */}
-//           <button
-//             onClick={() => {
-//               console.log("Talk to a college expert clicked");
-//             }}
-//             className="
-//               cursor-pointer
-//               w-full sm:w-auto
-//               bg-white
-//               hover:bg-slate-50
-//               text-slate-800
-//               font-bold
-//               px-8
-//               py-3.5
-//               rounded-md
-//               text-sm
-//               border-2
-//               border-slate-300
-//               hover:border-[#0056B3]
-//               transition-all
-//               duration-300
-//               shadow-sm
-//               hover:shadow-md
-//               active:scale-95
-//             "
-//           >
-//             Talk to a expert
-//           </button>
-//         </div>
-//       </section>
-
-//       {/* SIGNUP MODAL */}
-//       {openSignup && (
-//         <Siginup onClose={() => setOpenSignup(false)} />
-//       )}
-//     </>
-//   );
-// }
-
-
-// // 🔥 CARD COMPONENT
-// function SimpleCard({ item }) {
-//   return (
-//     <div
-//       className="
-//         bg-[#0056B3]
-//         rounded-md
-//         p-5
-//         flex
-//         items-center
-//         justify-between
-//         gap-4
-//         shadow-sm
-//         hover:shadow-md
-//         transition-all
-//         duration-300
-//       "
-//     >
-//       {/* LEFT SIDE - TEXT */}
-//       <div className="flex-1 min-w-0">
-//         <h3 className="text-white font-bold text-base leading-tight mb-1.5">
-//           {item.title}
-//         </h3>
-
-//         <p className="text-blue-100 text-xs leading-relaxed font-normal">
-//           {item.description}
-//         </p>
-//       </div>
-
-//       {/* RIGHT SIDE - IMAGE ICON */}
-//       <div
-//         className="
-//           w-16
-//           h-16
-//           bg-white
-//           rounded-md
-//           flex
-//           items-center
-//           justify-center
-//           shrink-0
-//           overflow-hidden
-//         "
-//       >
-//         <Image
-//           src={item.image}
-//           alt={item.title}
-//           width={52}
-//           height={52}
-//           className="w-12 h-12 object-contain"
-//         />
-//       </div>
-//     </div>
-//   );
-// }

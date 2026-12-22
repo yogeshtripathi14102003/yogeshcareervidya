@@ -1,0 +1,162 @@
+# CI on every push/PR; build + push images and deploy to the VPS on push to main.
+#
+# Required GitHub repo secrets (Settings -> Secrets and variables -> Actions):
+#   VPS_HOST       server IP / hostname
+#   VPS_USER       ssh user (in the docker group)
+#   VPS_SSH_KEY    private key for that user (ed25519 recommended)
+#   VPS_PORT       optional, default 22
+#   VPS_APP_DIR    optional, default /opt/careervidya (where this repo's compose files live)
+# Optional repo variables (build-time, public): NEXT_PUBLIC_GTM_ID, NEXT_PUBLIC_GOOGLE_CLIENT_ID
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  REGISTRY: ghcr.io
+  API_IMAGE: ghcr.io/${{ github.repository_owner }}/careervidya-api
+  WEB_IMAGE: ghcr.io/${{ github.repository_owner }}/careervidya-web
+
+jobs:
+  backend:
+    name: Backend checks
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: careervidyabackend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: careervidyabackend/package-lock.json
+      - run: npm ci
+      - name: Syntax check every source file
+        run: npm run check
+      - name: Security audit (prod deps, high+)
+        run: npm audit --omit=dev --audit-level=high || echo "::warning::npm audit found issues"
+      - name: Boot smoke test
+        run: npm run smoke
+        env:
+          MONGODB: mongodb://127.0.0.1:27017/ci
+          JWT_ACCESS_SECRET: ci-access-secret-ci-access-secret-xx
+          JWT_REFRESH_SECRET: ci-refresh-secret-ci-refresh-secret-x
+          MESSAGING_DRY_RUN: "true"
+
+  frontend:
+    name: Frontend checks
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: careervidyanext
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: careervidyanext/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+        env:
+          NEXT_TELEMETRY_DISABLED: 1
+          API_URL: ${{ vars.API_URL || 'http://localhost:8080' }} # repo variable; never written in code
+      - name: Backend address must not reach the browser
+        run: npm run check:exposure
+        env:
+          API_URL: ${{ vars.API_URL || 'http://localhost:8080' }} # repo variable; never written in code
+      - name: URLs lowercase-hyphen, every page has SEO
+        run: npm run check:routes
+
+  secrets-scan:
+    name: Secret scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        continue-on-error: true # old commits still contain the leaked .env — rotate keys, then make this blocking
+
+  images:
+    name: Build & push images
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [backend, frontend]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: API image
+        uses: docker/build-push-action@v6
+        with:
+          context: careervidyabackend
+          push: true
+          tags: ${{ env.API_IMAGE }}:${{ github.sha }},${{ env.API_IMAGE }}:latest
+          cache-from: type=gha,scope=api
+          cache-to: type=gha,mode=max,scope=api
+      - name: Web image
+        uses: docker/build-push-action@v6
+        with:
+          context: careervidyanext
+          push: true
+          build-args: |
+            API_URL=http://api:8080
+            NEXT_PUBLIC_GTM_ID=${{ vars.NEXT_PUBLIC_GTM_ID }}
+            NEXT_PUBLIC_GOOGLE_CLIENT_ID=${{ vars.NEXT_PUBLIC_GOOGLE_CLIENT_ID }}
+          tags: ${{ env.WEB_IMAGE }}:${{ github.sha }},${{ env.WEB_IMAGE }}:latest
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,mode=max,scope=web
+
+  deploy:
+    name: Deploy to VPS
+    needs: [images]
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Copy compose + nginx config to server
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          source: "docker-compose.yml,docker-compose.prod.yml,deploy/nginx/nginx.conf,deploy/deploy.sh"
+          target: ${{ secrets.VPS_APP_DIR || '/opt/careervidya' }}
+      - name: Pull & restart (rolls back automatically if health check fails)
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          script: |
+            cd ${{ secrets.VPS_APP_DIR || '/opt/careervidya' }}
+            echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+            bash deploy/deploy.sh "${{ env.API_IMAGE }}:${{ github.sha }}" "${{ env.WEB_IMAGE }}:${{ github.sha }}"

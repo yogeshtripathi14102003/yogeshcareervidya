@@ -3,8 +3,9 @@
 import { useState, useMemo, useRef, useEffect, useCallback } from "react";
 import dynamic from "next/dynamic";
 import { Link as LinkIcon, X, ExternalLink, FileText, Trash2 } from "lucide-react";
-import api from "@/utlis/api";
+import api from "@/lib/api";
 import "react-quill-new/dist/quill.snow.css";
+import { ENDPOINTS } from "@/lib/api/endpoints.js";
 
 const ReactQuill = dynamic(() => import("react-quill-new"), { ssr: false });
 
@@ -92,7 +93,7 @@ export default function RichTextField({ label, value, onChange, placeholder, min
       try {
         setBlogsLoading(true);
 
-        const res = await api.get("/api/v1/blog");
+        const res = await api.get(ENDPOINTS.blog.root);
         const data = res?.data?.data || res?.data?.blogs || [];
         const list = Array.isArray(data) ? data : [];
 

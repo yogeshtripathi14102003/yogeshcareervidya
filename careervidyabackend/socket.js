@@ -1,3 +1,4 @@
+import { env } from "./src/config/env.js";
 import { Server } from "socket.io";
 import jwt from "jsonwebtoken";
 import counselorModel from "./models/counselor/Counselor.js";
@@ -9,13 +10,8 @@ let io = null;
 // for an "online right now" indicator (it isn't meant to survive restarts).
 const onlineCounselorIds = new Set();
 
-const CORS_ORIGINS = [
-  "http://localhost:3000",
-  "http://192.168.1.49:3000",
-  "https://careervidya.in",
-  "https://www.careervidya.in",
-  "https://api.careervidya.in",
-];
+// Same allowed origins as the REST API (CORS_ORIGINS in the env file) — no hard-coded hosts.
+const CORS_ORIGINS = env.corsOrigins;
 
 export const initSocket = (httpServer) => {
   io = new Server(httpServer, {

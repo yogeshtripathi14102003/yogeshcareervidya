@@ -121,7 +121,7 @@ const IBASection = () => {
           <div className="lg:col-span-4 text-left">
             <div className="animate-left space-y-4">
               {/* Heading 1 - Chhota size, 2 lines wrapping & Deep Blue Color */}
-              <h2 className="text-lg md:text-xl font-bold !text-[#1E3A8A] leading-snug max-w-md">
+              <h2 className="text-lg md:text-xl font-bold !text-[var(--cv-primary)] leading-snug max-w-md">
                 Where Real Stories Meet Honest Truth and Real Impact.
               </h2>
 
@@ -143,8 +143,8 @@ const IBASection = () => {
 
           {/* RIGHT CONTENT */}
           <div className="lg:col-span-8 text-center space-y-6">
-            <h3 className="text-lg sm:text-xl md:text-2xl lg:text-3xl font-bold !text-[#1E3A8A] uppercase leading-snug">
-              India's Leading Career Platform <span className="text-[#F97316]">  Awarded at IBA</span>
+            <h3 className="text-lg sm:text-xl md:text-2xl lg:text-3xl font-bold !text-[var(--cv-primary)] uppercase leading-snug">
+              India's Leading Career Platform <span className="text-[var(--cv-accent)]">  Awarded at IBA</span>
             </h3>
 
             {/* Images Grid */}

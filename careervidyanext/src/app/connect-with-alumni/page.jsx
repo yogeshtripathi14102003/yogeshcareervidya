@@ -4,22 +4,16 @@
 import { useEffect, useState, useRef, useCallback } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import api from "@/utlis/api.js";
-import { Swiper, SwiperSlide } from "swiper/react";
-import { Autoplay, Navigation, Pagination } from "swiper/modules";
+import api from "@/lib/api";
 import "swiper/css";
 import "swiper/css/navigation";
 import "swiper/css/pagination";
 import Header from "../layout/Header.jsx";
+import { assetUrl } from "@/lib/api/assets.js";
+import { ENDPOINTS } from "@/lib/api/endpoints.js";
+import GuestOnly from "@/features/auth/GuestOnly.jsx";
 
-const BASE_URL = process.env.NEXT_PUBLIC_API_URL;
-
-const getFullUrl = (path) => {
-  if (!path) return "";
-  if (path.startsWith("http")) return path;
-  if (!BASE_URL) return "";
-  return `${BASE_URL}/${path.replace(/^\//, "")}`;
-};
+const getFullUrl = (path) => assetUrl(path);
 
 /* ============================================================
    ULTRA NETWORK BACKGROUND — Person Icons
@@ -357,7 +351,7 @@ function Typewriter({ words, speed = 100, pause = 1800 }) {
 
   return (
     <span className="relative">
-      <span className="bg-clip-text text-transparent bg-[linear-gradient(90deg,#ec7425,#f59e0b,#ec7425)] bg-[length:200%_auto] animate-[shimmer_3s_linear_infinite]">
+      <span className="bg-clip-text text-transparent bg-[linear-gradient(90deg,var(--cv-accent),#f59e0b,var(--cv-accent))] bg-[length:200%_auto] animate-[shimmer_3s_linear_infinite]">
         {text}
       </span>
       <span className="typewriter-caret">|</span>
@@ -408,7 +402,7 @@ export default function ConnectWithAlumniPage() {
     hasFetched.current = true;
     const fetchStudents = async () => {
       try {
-        const res = await api.get("/api/v1/ourstudent");
+        const res = await api.get(ENDPOINTS.content.ourStudents);
         if (res.data.success && Array.isArray(res.data.data)) {
           setStudents(res.data.data);
         } else setError(true);
@@ -495,7 +489,7 @@ export default function ConnectWithAlumniPage() {
         }
         .typewriter-caret {
           animation: blink 1s steps(1) infinite;
-          color: #ec7425;
+          color: var(--cv-accent);
           font-weight: 300;
         }
 
@@ -576,7 +570,7 @@ export default function ConnectWithAlumniPage() {
           transition: all 0.3s ease;
         }
         .swiper-pagination-bullet-active {
-          background-color: #ec7425 !important;
+          background-color: var(--cv-accent) !important;
           width: 24px !important;
           border-radius: 4px !important;
         }
@@ -598,7 +592,7 @@ export default function ConnectWithAlumniPage() {
       <section className="relative z-10 pt-24 pb-20 overflow-hidden">
         <div className="relative max-w-[1200px] mx-auto px-4 text-center">
           <span className="inline-flex items-center gap-2 px-5 py-2 rounded-full text-xs md:text-sm font-bold text-white shadow-lg animate-[floatY_3s_ease-in-out_infinite]"
-            style={{ background: "linear-gradient(180deg, #ec7425, #c15304)" }}>
+            style={{ background: "linear-gradient(180deg, var(--cv-accent), var(--cv-accent-dark))" }}>
             <span className="w-2 h-2 rounded-full bg-white animate-ping" />
             #VidyaHaiTohSuccessHai
           </span>
@@ -622,7 +616,7 @@ export default function ConnectWithAlumniPage() {
           <div className="mt-9 flex flex-col sm:flex-row gap-3 justify-center animate-fade-up" style={{ animationDelay: "0.3s" }}>
             <Link href="#alumni"
               className="group relative px-8 py-3.5 rounded-full font-bold text-white shadow-xl transition-transform hover:scale-105 overflow-hidden">
-              <span className="absolute inset-0 bg-[linear-gradient(180deg,#ec7425,#c15304)]" />
+              <span className="absolute inset-0 bg-[linear-gradient(180deg,var(--cv-accent),var(--cv-accent-dark))]" />
               <span className="absolute inset-0 bg-[linear-gradient(90deg,transparent,rgba(255,255,255,0.4),transparent)] -translate-x-full group-hover:translate-x-full transition-transform duration-700" />
               <span className="relative">Meet Our Alumni →</span>
             </Link>
@@ -637,7 +631,7 @@ export default function ConnectWithAlumniPage() {
             {stats.map((s, i) => (
               <Reveal key={s.label} delay={i * 120}>
                 <TiltCard className="rounded-2xl py-6 px-3 bg-white/80 backdrop-blur border border-slate-200 shadow-lg hover:shadow-2xl hover:border-orange-300 transition-all">
-                  <div className="text-3xl md:text-4xl font-extrabold bg-clip-text text-transparent bg-[linear-gradient(180deg,#ec7425,#c15304)]">
+                  <div className="text-3xl md:text-4xl font-extrabold bg-clip-text text-transparent bg-[linear-gradient(180deg,var(--cv-accent),var(--cv-accent-dark))]">
                     <Counter end={s.value} suffix={s.suffix} />
                   </div>
                   <div className="text-xs md:text-sm text-slate-500 mt-1 font-bold">
@@ -695,7 +689,6 @@ export default function ConnectWithAlumniPage() {
         </div>
       </section>
 
-  
 {/* ================= FEATURED ALUMNI SUCCESS WALL ================= */}
 {alumni.length > 0 && (
   <section
@@ -947,7 +940,6 @@ export default function ConnectWithAlumniPage() {
   </section>
 )}
 
-
       {/* ================= JOIN CTA ================= */}
       <section id="join" className="relative z-10 pb-24 pt-10">
         <div className="max-w-[1200px] mx-auto px-4">
@@ -972,7 +964,7 @@ export default function ConnectWithAlumniPage() {
               <div className="relative">
                 <h2 className="text-3xl md:text-5xl font-extrabold text-slate-900">
                   Ready to{" "}
-                  <span className="bg-clip-text text-transparent bg-[linear-gradient(90deg,#ec7425,#2563eb)]">
+                  <span className="bg-clip-text text-transparent bg-[linear-gradient(90deg,var(--cv-accent),#2563eb)]">
                     Reconnect?
                   </span>
                 </h2>
@@ -982,14 +974,16 @@ export default function ConnectWithAlumniPage() {
                 <div className="mt-9 flex flex-col sm:flex-row gap-3 justify-center">
                   <Link href="/signup"
                     className="group relative px-8 py-3.5 rounded-full font-bold text-white shadow-xl transition-transform hover:scale-105 overflow-hidden">
-                    <span className="absolute inset-0 bg-[linear-gradient(180deg,#ec7425,#c15304)]" />
+                    <span className="absolute inset-0 bg-[linear-gradient(180deg,var(--cv-accent),var(--cv-accent-dark))]" />
                     <span className="absolute inset-0 bg-[linear-gradient(90deg,transparent,rgba(255,255,255,0.4),transparent)] -translate-x-full group-hover:translate-x-full transition-transform duration-700" />
                     <span className="relative">Connect with Alumni</span>
                   </Link>
+                  <GuestOnly>
                   <Link href="/signup"
                     className="px-8 py-3.5 rounded-full font-bold text-slate-800 border-2 border-slate-300 bg-white/80 hover:bg-slate-100 hover:border-orange-400 transition-all">
                     Apply Now
                   </Link>
+                  </GuestOnly>
                 </div>
               </div>
             </div>

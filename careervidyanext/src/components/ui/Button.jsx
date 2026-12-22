@@ -3,11 +3,12 @@
 import { Loader2 } from "lucide-react";
 
 const VARIANTS = {
-  primary: "bg-indigo-600 text-white hover:bg-indigo-700 disabled:bg-indigo-300",
+  primary: "bg-primary text-white hover:bg-primary-dark disabled:opacity-60",
+  accent: "text-white bg-[image:var(--cv-grad-cta)] hover:bg-[image:var(--cv-grad-cta-hover)] shadow-md disabled:opacity-60",
   secondary: "bg-slate-100 text-slate-700 hover:bg-slate-200 disabled:opacity-50",
   danger: "bg-red-600 text-white hover:bg-red-700 disabled:bg-red-300",
   outline: "border border-slate-300 text-slate-700 hover:bg-slate-50 disabled:opacity-50",
-  ghost: "text-indigo-600 hover:bg-indigo-50 disabled:opacity-50",
+  ghost: "text-primary hover:bg-primary-light disabled:opacity-50",
 };
 
 const SIZES = {

@@ -1,11 +1,10 @@
 "use client";
 
-import { useState } from "react";
 import { CheckCircle2, Send, ClipboardList, GraduationCap } from "lucide-react";
-import Applicationpopup from "@/app/university/Applictionpopup.jsx";
 import { useAuth } from "@/context/AuthContext.jsx";
-import { cleanHtml } from "@/utlis/cleanHtml.js";
-import AuthModal from "@/app/university/AuthModal.jsx";
+import { cleanHtml } from "@/lib/cleanHtml.js";
+import { useApplyAction } from "@/features/auth";
+import GuestOnly from "@/features/auth/GuestOnly.jsx";
 
 export default function AdmissionProcess({ data }) {
   const admission = data?.admission || {};
@@ -14,35 +13,10 @@ export default function AdmissionProcess({ data }) {
   const admissionHeading =
     admission.admissionHeading || `${universityName} Admission Process`;
 
-  const { isAuthenticated, isLoading: authLoading } = useAuth();
-  const [authOpen, setAuthOpen] = useState(false);
-  const [pendingAction, setPendingAction] = useState(null);
+  const { isLoading: authLoading } = useAuth();
+  const apply = useApplyAction();
 
-  const [openPopup, setOpenPopup] = useState(false);
-
-  const openActionPopup = (type) => {
-    if (authLoading) return;
-    if (isAuthenticated) {
-      setOpenPopup(true);
-    } else {
-      setPendingAction(type);
-      setAuthOpen(true);
-    }
-  };
-
-  const handleAuthSuccess = () => {
-    setAuthOpen(false);
-    if (pendingAction) {
-      setTimeout(() => {
-        setOpenPopup(true);
-        setPendingAction(null);
-      }, 250);
-    }
-  };
-
-  const closePopup = () => {
-    setOpenPopup(false);
-  };
+  const openActionPopup = () => apply();
 
   if (
     !admission?.admissionPoints?.length &&
@@ -85,6 +59,7 @@ export default function AdmissionProcess({ data }) {
             </div>
 
             {/* Apply Now — Orange gradient */}
+            <GuestOnly>
             <button
               onClick={() => openActionPopup("apply")}
               disabled={authLoading}
@@ -102,6 +77,7 @@ export default function AdmissionProcess({ data }) {
                 </>
               )}
             </button>
+            </GuestOnly>
           </div>
         </div>
 
@@ -205,6 +181,7 @@ export default function AdmissionProcess({ data }) {
           ═══════════════════════════════════════════ */}
           <div className="mt-6 flex flex-wrap gap-3">
             {/* Primary CTA — Orange gradient */}
+            <GuestOnly>
             <button
               onClick={() => openActionPopup("apply")}
               disabled={authLoading}
@@ -216,6 +193,7 @@ export default function AdmissionProcess({ data }) {
                 className="group-hover:translate-x-1 transition-transform"
               />
             </button>
+            </GuestOnly>
 
             {/* Secondary CTA — Navy outline */}
             <button
@@ -240,30 +218,6 @@ export default function AdmissionProcess({ data }) {
           </div>
         </div>
       </section>
-
-      {/* AUTH MODAL */}
-      {authOpen && (
-        <AuthModal
-          onClose={() => {
-            setAuthOpen(false);
-            setPendingAction(null);
-          }}
-          defaultTab="login"
-          onSuccess={handleAuthSuccess}
-          universityName={data?.name || ""}
-        />
-      )}
-
-      {/* APPLICATION POPUP */}
-      {openPopup && (
-        <Applicationpopup
-          open={openPopup}
-          setOpen={setOpenPopup}
-          onClose={closePopup}
-          universityName={universityName}
-          course={{ name: "General Admission" }}
-        />
-      )}
     </>
   );
 }

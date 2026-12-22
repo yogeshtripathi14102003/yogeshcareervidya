@@ -1,24 +1,5 @@
-import nodemailer from "nodemailer";
+// Legacy path — uses the common SMTP messaging service (TLS verification ON).
+import { messaging } from "../src/common/services/messaging/index.js";
 
-export const sendToEmail = async ({ to, subject, html, text }) => {
-  const transporter = nodemailer.createTransport({
-    service: "gmail",
-    auth: {
-      user: process.env.EMAIL_USER,
-      pass: process.env.EMAIL_PASS,
-    },
-    tls: { 
-      rejectUnauthorized: false,
-    },
-  });
-
-  const mailOptions = {
-    from: `"CareerVidya " <${process.env.EMAIL_USER}>`,
-    to,
-    subject,
-    html,
-    text,
-  };
-
-  await transporter.sendMail(mailOptions);
-};
+export const sendToEmail = ({ to, subject, html, text, attachments }) =>
+  messaging.email({ to, subject, html, text, attachments });

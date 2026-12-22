@@ -1,7 +1,8 @@
 "use client";
 import React, { useEffect, useState } from "react";
 import { Megaphone, ArrowUpRight } from "lucide-react";
-import api from "@/utlis/api.js";
+import api from "@/lib/api";
+import { ENDPOINTS } from "@/lib/api/endpoints.js";
 
 export default function AnnouncementBar() {
   const [announcement, setAnnouncement] = useState(null); // null = still loading
@@ -9,7 +10,7 @@ export default function AnnouncementBar() {
 
   const fetchAnnouncement = async () => {
     try {
-      const res = await api.get("/api/v1/notifications");
+      const res = await api.get(ENDPOINTS.content.notifications);
       if (res.data && res.data.length > 0) {
         const latest = res.data[0];
         setAnnouncement({
@@ -36,7 +37,7 @@ export default function AnnouncementBar() {
   // that happens to snapshot the page before the client fetch resolves).
   if (!announcement || hasError) {
     return (
-      <div className="w-full bg-gradient-to-r from-[#0f1e3d] via-[#1e3a8a] to-[#0f1e3d] h-11 md:h-12 flex items-center border-b border-white/10 shadow-md">
+      <div className="w-full bg-gradient-to-r from-[#0f1e3d] via-[var(--cv-primary)] to-[#0f1e3d] h-11 md:h-12 flex items-center border-b border-white/10 shadow-md">
         <div className="flex items-center px-4 md:px-6 bg-[#172554] h-full shrink-0">
           <Megaphone className="w-4 h-4 md:w-5 md:h-5 text-orange-400/60" />
         </div>
@@ -84,7 +85,7 @@ export default function AnnouncementBar() {
   };
 
   return (
-    <div className="w-full bg-gradient-to-r from-[#0f1e3d] via-[#1e3a8a] to-[#0f1e3d] bg-[length:200%_auto] animate-gradient-shift h-11 md:h-12 flex items-center overflow-hidden border-b border-white/10 shadow-md relative select-none">
+    <div className="w-full bg-gradient-to-r from-[#0f1e3d] via-[var(--cv-primary)] to-[#0f1e3d] bg-[length:200%_auto] animate-gradient-shift h-11 md:h-12 flex items-center overflow-hidden border-b border-white/10 shadow-md relative select-none">
 
       <style jsx>{`
         @keyframes marquee-loop {

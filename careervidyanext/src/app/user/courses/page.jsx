@@ -1,10 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import api from "@/utlis/api";
+import api from "@/lib/api";
 import {
   BookOpen,
-  Loader2,
   GraduationCap,
   Building2,
   CalendarDays,
@@ -12,6 +11,7 @@ import {
   AlertCircle,
   RefreshCw,
 } from "lucide-react";
+import { ENDPOINTS } from "@/lib/api/endpoints.js";
 
 function formatDate(value) {
   if (!value) return "-";
@@ -34,7 +34,7 @@ export default function CourseApplyPage() {
     setError("");
 
     try {
-      const res = await api.get("/api/v1/students/applied-courses");
+      const res = await api.get(ENDPOINTS.students.appliedCourses);
       setCourses(res.data?.courses || []);
     } catch (err) {
       console.error(err);

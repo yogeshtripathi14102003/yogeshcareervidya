@@ -1,42 +1,18 @@
-// export async function generateMetadata({ params }) {
-//   const { id } = await params;
-
+import { buildMetadata, notFoundMetadata } from "@/lib/seo";
 //   return {
 //     title: "Our Mentors | CareerVidya",
 
 //     description:
 //       "Meet CareerVidya's expert mentors and counselors who guide students toward the right career path.",
 
-//     alternates: {
-//       canonical: `https://careervidya.in/teamexpand/${id}`,
-//     },
-
-//     robots: {
-//       index: true,
-//       follow: true,
-//     },
-
-//     openGraph: {
-//       title: "Our Mentors | CareerVidya",
-//       description:
-//         "Meet CareerVidya's expert mentors and counselors who guide students toward the right career path.",
-//       url: `https://careervidya.in/teamexpand/${id}`,
-//       type: "profile",
-//     },
-//   };
-// }
-
-// export default function TeamExpandDetailLayout({ children }) {
-//   return children;
-// }
-
-import { serverFetch, resolveImageUrl } from "@/utlis/serverFetch";
+import { serverFetch, resolveImageUrl } from "@/lib/api/serverFetch.js";
+import { ENDPOINTS } from "@/lib/api/endpoints.js";
 
 const SITE_URL = "https://careervidya.in";
 
 async function getTeamMember(id) {
     try {
-        const { ok, data } = await serverFetch(`/api/v1/team/${id}`, {
+        const { ok, data } = await serverFetch(ENDPOINTS.content.teamById(id), {
             next: { revalidate: 300 },
         });
         if (!ok || !data) return null;
@@ -50,73 +26,17 @@ async function getTeamMember(id) {
 export async function generateMetadata({ params }) {
     const { id } = await params;
     const member = await getTeamMember(id);
+    if (!member) return notFoundMetadata("Team Member");
 
-    if (!member) {
-        return {
-            title: "Team Member Not Found | CareerVidya",
-            robots: { index: false, follow: true },
-        };
-    }
-
-    const name = member.name || "Expert Counselor";
-    const designation = member.designation || "Expert Counselor";
-    const experience = member.experience || 0;
-
-    const title = `${name} - ${designation} | CareerVidya`;
-    const description = `Book a consultation with ${name}, ${designation} at CareerVidya with ${experience}+ years of experience in career counselling.`;
-
-    const canonicalUrl = `${SITE_URL}/our-Team/${id}`;
-    const imageUrl = resolveImageUrl(member.image, "/fallback-avatar.png");
-
-    return {
-        metadataBase: new URL(SITE_URL),
-        title,
-        description,
-        keywords: [
-            name,
-            `${name} CareerVidya`,
-            `${name} career counselor`,
-            designation,
-            "career counselling",
-            "career guidance",
-            "expert counselor",
-        ],
-        alternates: {
-            canonical: canonicalUrl,
-        },
-        robots: {
-            index: true,
-            follow: true,
-            googleBot: {
-                index: true,
-                follow: true,
-                "max-image-preview": "large",
-                "max-snippet": -1,
-            },
-        },
-        openGraph: {
-            title,
-            description,
-            url: canonicalUrl,
-            siteName: "CareerVidya",
-            locale: "en_IN",
-            type: "profile",
-            images: [
-                {
-                    url: imageUrl,
-                    width: 400,
-                    height: 400,
-                    alt: `${name} - ${designation}`,
-                },
-            ],
-        },
-        twitter: {
-            card: "summary_large_image",
-            title,
-            description,
-            images: [imageUrl],
-        },
-    };
+    const name = member.name || "Expert Counsellor";
+    const designation = member.designation || "Expert Counsellor";
+    return buildMetadata({
+        title: `${name} – ${designation}`,
+        description: `Book a consultation with ${name}, ${designation} at CareerVidya, with ${member.experience || 0}+ years of experience in career counselling.`,
+        path: `/our-team/${id}`,
+        image: member.image ? resolveImageUrl(member.image) : undefined,
+        type: "profile",
+    });
 }
 
 export default function TeamMemberLayout({ children }) {

@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import api from "@/utlis/api.js";
+import api from "@/lib/api";
+import { ENDPOINTS } from "@/lib/api/endpoints.js";
 
 const inputStyle = {
   width: "100%",
@@ -104,7 +105,7 @@ export default function AddTeamMember({ onAddSuccess }) {
         JSON.stringify(formData.languages.filter((l) => l.trim() !== ""))
       );
 
-      await api.post("/api/v1/team", data, {
+      await api.post(ENDPOINTS.content.team, data, {
         headers: { "Content-Type": "multipart/form-data" },
       });
 

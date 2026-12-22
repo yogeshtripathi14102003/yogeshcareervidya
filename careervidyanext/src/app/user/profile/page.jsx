@@ -1,10 +1,9 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Cookies from "js-cookie";
-import api from "@/utlis/api";
+import api from "@/lib/api";
 import {
   Loader2,
   User,
@@ -19,6 +18,7 @@ import {
   CalendarDays,
   ArrowLeft,
 } from "lucide-react";
+import { ENDPOINTS } from "@/lib/api/endpoints.js";
 
 export default function UserProfilePage() {
   const [user, setUser] = useState(null);
@@ -37,7 +37,7 @@ export default function UserProfilePage() {
       }
 
       try {
-        const res = await api.get("/api/v1/students/me", {
+        const res = await api.get(ENDPOINTS.students.me, {
           headers: {
             Authorization: `Bearer ${token}`,
           },
@@ -88,9 +88,15 @@ export default function UserProfilePage() {
     { label: "Mobile Number", value: user.mobileNumber, icon: Phone },
     { label: "Course", value: user.course, icon: BookOpen },
     { label: "Branch", value: user.branch, icon: GitBranch },
+    { label: "University", value: user.interestedUniversity?.name, icon: BookOpen },
     { label: "City", value: user.city, icon: MapPin },
     { label: "State", value: user.state, icon: Map },
     { label: "Gender", value: user.gender, icon: Venus },
+    {
+      label: "Coupon Applied",
+      value: ((c) => c?.code ? `${c.code} — ${c.label}${c.course || c.university ? ` (${[c.course, c.university].filter(Boolean).join(" · ")})` : ""}` : "")(user.coupon),
+      icon: TicketPercent,
+    },
     {
       label: "Offer Applied",
       value: user.subsidyCoupon,

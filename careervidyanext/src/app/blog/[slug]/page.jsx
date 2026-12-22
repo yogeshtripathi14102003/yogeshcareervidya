@@ -1,9 +1,11 @@
+import { buildMetadata, excerpt, notFoundMetadata } from "@/lib/seo";
 import { notFound } from "next/navigation";
-import { serverFetch } from "@/utlis/serverFetch";
+import { serverFetch } from "@/lib/api/serverFetch.js";
 import BlogDetailView from "@/features/blog/components/BlogDetailView.jsx";
+import { ENDPOINTS } from "@/lib/api/endpoints.js";
 
 async function getBlogData(slug) {
-  const { ok, data } = await serverFetch(`/api/v1/blog/slug/${slug}`, {
+  const { ok, data } = await serverFetch(ENDPOINTS.blog.bySlug(slug), {
     next: { revalidate: 300 },
   });
   if (!ok) return null;
@@ -50,7 +52,7 @@ async function fetchWithRetry(fn, { attempts = 4, delayMs = 3000 } = {}) {
 ========================================================= */
 export async function generateStaticParams() {
   const { ok, data } = await fetchWithRetry(() =>
-    serverFetch("/api/v1/blog?page=1&limit=200")
+    serverFetch(`${ENDPOINTS.blog.root}?page=1&limit=200`)
   );
 
   if (!ok) {
@@ -68,47 +70,20 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }) {
   const { slug } = await params;
   const blog = await getBlogData(slug);
+  if (!blog) return notFoundMetadata("Blog");
 
-  if (!blog) {
-    return {
-      title: "Blog Not Found",
-      robots: { index: false, follow: true },
-    };
-  }
-
-  const title = blog.seo?.meta_title || blog.title;
-
-  // ✅ FIX: paragraph text ab HTML ho sakta hai (rich text editor se),
-  // isliye meta description banane se pehle HTML tags strip kar rahe hain
-  const stripHtml = (html) => (html ? html.replace(/<[^>]*>/g, "").trim() : "");
-
-  const description =
-    blog.seo?.meta_desc ||
-    stripHtml(blog.content?.find((b) => b?.type === "paragraph")?.text)?.slice(0, 155) ||
-    "Read the latest career and education insights on CareerVidya.";
-
-  return {
-    title,
-    description,
-    alternates: {
-      canonical: `https://careervidya.in/blog/${slug}`,
-    },
-    openGraph: {
-      title,
-      description,
-      type: "article",
-      url: `https://careervidya.in/blog/${slug}`,
-      images: blog.image?.url ? [{ url: blog.image.url }] : undefined,
-      publishedTime: blog.createdAt,
-      modifiedTime: blog.updatedAt,
-    },
-    twitter: {
-      card: "summary_large_image",
-      title,
-      description,
-      images: blog.image?.url ? [blog.image.url] : undefined,
-    },
-  };
+  return buildMetadata({
+    title: blog.seo?.meta_title || blog.title,
+    description:
+      blog.seo?.meta_desc ||
+      excerpt(blog.content?.find((b) => b?.type === "paragraph")?.text) ||
+      "Read the latest career and education insights on CareerVidya.",
+    path: `/blog/${slug}`,
+    image: blog.image?.url,
+    type: "article",
+    publishedTime: blog.createdAt,
+    modifiedTime: blog.updatedAt,
+  });
 }
 
 export default async function BlogDetailPage({ params }) {

@@ -1,63 +1,69 @@
 import { NextResponse } from "next/server";
+import { legacyRedirect } from "@/config/legacyRoutes";
+import { PRIVATE_PREFIXES } from "@/config/seo";
 
 // Section -> roles allowed to enter it, and where to send them if they can't.
-//
-// NOTE: this file must live at src/middleware.js (or project-root
-// middleware.js if there's no src/ dir) for Next.js to actually run it.
-// A previous copy of this logic lived at src/app/middleware.js, which
-// Next.js does not recognize — it silently never executed, so /admin,
-// /user and /counselordashbord had zero edge-level protection.
+// Must live at src/middleware.js for Next.js to run it.
 const PROTECTED_SECTIONS = [
   { prefix: "/admin", roles: ["admin", "subadmin"], loginPath: "/login" },
-  { prefix: "/counselordashbord", roles: ["counselor"], loginPath: "/Counslerlogin" },
+  { prefix: "/counsellor-dashboard", roles: ["counselor"], loginPath: "/counsellor-login" },
   { prefix: "/user", roles: ["user"], loginPath: "/login" },
 ];
 
-export function middleware(request) {
-  const { pathname } = request.nextUrl;
+const LOGIN_PAGES = ["/login", "/counsellor-login"];
 
-  // refreshToken is httpOnly — can't be read/forged by client JS, so its
-  // presence is a real (if coarse) signal of an active session. userRole
-  // is a plain, client-readable cookie set at login purely to pick a
-  // section; the backend is the actual authority on every API call.
+const dashboardFor = (role) =>
+  role === "admin" || role === "subadmin" ? "/admin" : role === "counselor" ? "/counsellor-dashboard" : "/user";
+
+const isPrivate = (p) => PRIVATE_PREFIXES.some((x) => p === x || p.startsWith(x + "/"));
+
+function withNoIndex(res, pathname) {
+  if (isPrivate(pathname)) res.headers.set("X-Robots-Tag", "noindex, nofollow");
+  return res;
+}
+
+export function middleware(request) {
+  let { pathname } = request.nextUrl;
+  try {
+    pathname = decodeURIComponent(pathname);
+  } catch {}
+
+  // 1. Old URLs (capital letters / misspellings) -> permanent redirect.
+  const moved = legacyRedirect(pathname);
+  if (moved) {
+    const url = request.nextUrl.clone();
+    url.pathname = moved;
+    return NextResponse.redirect(url, 301);
+  }
+
+  // 2. Login pages: logged-in users go straight to their dashboard.
+  // refreshToken is httpOnly (can't be forged by page JS); userRole only picks
+  // the section — the backend checks permissions on every API call.
   const hasSession = !!request.cookies.get("refreshToken")?.value;
   const role = request.cookies.get("userRole")?.value;
 
-  // Bounce already-logged-in users away from the login pages.
-  if ((pathname === "/login" || pathname === "/Counslerlogin") && hasSession && role) {
-    const dest =
-      role === "admin" || role === "subadmin"
-        ? "/admin"
-        : role === "counselor"
-        ? "/counselordashbord"
-        : "/user";
-    return NextResponse.redirect(new URL(dest, request.url));
+  if (LOGIN_PAGES.includes(pathname) && hasSession && role) {
+    return NextResponse.redirect(new URL(dashboardFor(role), request.url));
   }
 
-  const section = PROTECTED_SECTIONS.find((s) => pathname.startsWith(s.prefix));
-  if (!section) return NextResponse.next();
-
-  if (!hasSession || !role) {
-    const loginUrl = new URL(section.loginPath, request.url);
-    loginUrl.searchParams.set("redirect", pathname);
-    return NextResponse.redirect(loginUrl);
+  // 3. Dashboards need the right role.
+  const section = PROTECTED_SECTIONS.find((s) => pathname === s.prefix || pathname.startsWith(s.prefix + "/"));
+  if (section) {
+    if (!hasSession || !role) {
+      const loginUrl = new URL(section.loginPath, request.url);
+      loginUrl.searchParams.set("redirect", pathname);
+      return NextResponse.redirect(loginUrl);
+    }
+    if (!section.roles.includes(role)) {
+      // Wrong role: send home rather than confirming the section exists.
+      return NextResponse.redirect(new URL("/", request.url));
+    }
   }
 
-  if (!section.roles.includes(role)) {
-    // Logged in, but the wrong role for this section — send them home rather
-    // than exposing that the section exists.
-    return NextResponse.redirect(new URL("/", request.url));
-  }
-
-  return NextResponse.next();
+  return withNoIndex(NextResponse.next(), pathname);
 }
 
 export const config = {
-  matcher: [
-    "/admin/:path*",
-    "/counselordashbord/:path*",
-    "/user/:path*",
-    "/login",
-    "/Counslerlogin",
-  ],
+  // Every page route; skips Next internals, proxied API/uploads/socket and files with an extension.
+  matcher: ["/((?!_next/|api/|uploads/|socket\\.io|.*\\.[A-Za-z0-9]+$).*)"],
 };

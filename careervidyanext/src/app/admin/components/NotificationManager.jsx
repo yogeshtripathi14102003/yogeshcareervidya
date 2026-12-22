@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import api from "@/utlis/api.js"; // Your existing api.js
+import { notificationService } from "@/services";
+import { getErrorMessage } from "@/lib/api";
 import {
   Bell,
   X,
@@ -27,8 +28,7 @@ const NotificationManager = ({ onClose }) => {
   const fetchNotifications = async () => {
     try {
       setLoading(true);
-      const res = await api.get("/api/v1/notifications");
-      setNotifications(res.data || []);
+      setNotifications(await notificationService.list());
     } catch (err) {
       console.error(err);
     } finally {
@@ -55,17 +55,14 @@ const NotificationManager = ({ onClose }) => {
       setSubmitting(true);
       const payload = { title, description, url };
 
-      if (editingId) {
-        await api.put(`/api/v1/notifications/${editingId}`, payload);
-      } else {
-        await api.post("/api/v1/notifications", payload);
-      }
+      if (editingId) await notificationService.update(editingId, payload);
+      else await notificationService.create(payload);
 
       resetForm();
       fetchNotifications();
     } catch (err) {
       console.error(err);
-      alert("Something went wrong while saving the notification.");
+      alert(getErrorMessage(err, "Something went wrong while saving the notification."));
     } finally {
       setSubmitting(false);
     }
@@ -76,12 +73,12 @@ const NotificationManager = ({ onClose }) => {
   const handleDelete = async (id) => {
     if (!confirm("Are you sure you want to delete this notification?")) return;
     try {
-      await api.delete(`/api/v1/notifications/${id}`);
+      await notificationService.remove(id);
       if (editingId === id) resetForm();
       fetchNotifications();
     } catch (err) {
       console.error(err);
-      alert("Failed to delete notification.");
+      alert(getErrorMessage(err, "Failed to delete notification."));
     }
   };
 

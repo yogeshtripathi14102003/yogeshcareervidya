@@ -94,7 +94,7 @@ export default function NewYearPage() {
 
       <div className="content">
         <h1>Happy New Year</h1>
-        <h2>2026</h2>
+        <h2>2027</h2>
       </div>
 
       {/* 🌟 ALL CSS IN ONE PLACE 🌟 */}

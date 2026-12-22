@@ -1,6 +1,7 @@
 "use client";
 import { useState, useEffect } from "react";
-import api from "@/utlis/api";
+import { ourStudentService } from "@/services";
+import { getErrorMessage } from "@/lib/api";
 
 export default function EditStudent({ student, onStudentUpdated, onCancel }) {
   const [formData, setFormData] = useState({
@@ -57,16 +58,14 @@ export default function EditStudent({ student, onStudentUpdated, onCancel }) {
       if (formData.image) data.append("image", formData.image);
       if (formData.companyLogo) data.append("companyLogo", formData.companyLogo);
 
-      const res = await api.put(`/api/v1/ourstudent/${student._id}`, data, {
-        headers: { "Content-Type": "multipart/form-data" },
-      });
+      const res = await ourStudentService.update(student._id, data);
 
-      if (res.data.success) {
-        onStudentUpdated(res.data.data);
+      if (res.success) {
+        onStudentUpdated(res.data);
       }
     } catch (err) {
       console.error(err);
-      setError(err.response?.data?.msg || "Failed to update student");
+      setError(getErrorMessage(err, "Failed to update student"));
     } finally {
       setLoading(false);
     }

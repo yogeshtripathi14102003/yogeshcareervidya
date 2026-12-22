@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
-import { startSession, trackPageChange, trackFinalExit, sendHeartbeat } from "@/utlis/analytics.js";
+import { startSession, trackPageChange, trackFinalExit, sendHeartbeat } from "@/lib/analytics.js";
 
 // Orchestrates Module 1 (session) + Module 2 (page journey) tracking.
 // Mounted once, globally, in the root layout.

@@ -57,7 +57,7 @@ export default function CantFindGuidance() {
                       sm:text-xl
                       md:text-[22px]
                     "
-                    style={{ color: "#1E3A8A" }}
+                    style={{ color: "var(--cv-primary)" }}
                   >
                     Can't find right guidance?
                   </h2>
@@ -100,15 +100,15 @@ export default function CantFindGuidance() {
                       sm:text-sm
                     "
                     style={{
-                      background: "linear-gradient(180deg, #ec7425, #c15304)",
+                      background: "linear-gradient(180deg, var(--cv-accent), var(--cv-accent-dark))",
                     }}
                     onMouseEnter={(e) => {
                       e.currentTarget.style.background =
-                        "linear-gradient(180deg, #c15304, #a34203)";
+                        "linear-gradient(180deg, var(--cv-accent-dark), var(--cv-accent-deep))";
                     }}
                     onMouseLeave={(e) => {
                       e.currentTarget.style.background =
-                        "linear-gradient(180deg, #ec7425, #c15304)";
+                        "linear-gradient(180deg, var(--cv-accent), var(--cv-accent-dark))";
                     }}
                   >
                     Request a Call Back

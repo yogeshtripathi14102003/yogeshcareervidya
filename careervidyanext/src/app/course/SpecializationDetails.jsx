@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import GuestOnly from "@/features/auth/GuestOnly.jsx";
 
 export default function SpecializationDetails({ specializations, courseTitle }) {
   const [activeIndex, setActiveIndex] = useState(0);
@@ -220,6 +221,7 @@ export default function SpecializationDetails({ specializations, courseTitle }) 
                   <p className="text-sm text-gray-500 flex-1 text-center sm:text-left">
                     Interested in {active.name}?
                   </p>
+                  <GuestOnly>
                   <a
                     href="#apply"
                     className="inline-flex items-center gap-2 bg-gradient-to-r from-blue-600 to-indigo-600 text-white text-sm font-semibold px-6 py-2.5 rounded-full hover:shadow-lg hover:shadow-blue-200 transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
@@ -239,6 +241,7 @@ export default function SpecializationDetails({ specializations, courseTitle }) 
                       />
                     </svg>
                   </a>
+                  </GuestOnly>
                 </div>
               </article>
             </div>

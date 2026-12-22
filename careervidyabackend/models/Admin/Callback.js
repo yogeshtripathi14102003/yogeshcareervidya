@@ -8,7 +8,7 @@ const callbackRequestSchema = new mongoose.Schema({
   },
   email: {
     type: String,
-    required: true,
+    default: "", // optional: quick leads only give name + mobile
     trim: true,
     lowercase: true
   },

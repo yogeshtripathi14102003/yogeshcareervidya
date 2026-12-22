@@ -1,15 +1,20 @@
-
-
-
 import multer from "multer";
 import { CloudinaryStorage } from "multer-storage-cloudinary";
 import cloudinary from "./config/cloudinary.js";
+
+// Anything not in this list is refused (no svg/html/js/exe — those could be served as active content).
+// fileFilter rejections are client errors (400), not server errors
+const badFile = (message) => Object.assign(new Error(message), { statusCode: 400 });
+
+const SAFE_EXTENSIONS = ["jpg", "jpeg", "png", "webp", "gif", "avif", "pdf", "doc", "docx", "xls", "xlsx", "csv"];
 
 const createUploader = ({
   folder = "applications",
   maxFileSizeMB = 20,
   maxFiles = 5,
+  allowedTypes, // optional per-route allowlist, e.g. ["jpg","png","webp"]
 } = {}) => {
+  const allowedForRoute = (allowedTypes?.length ? allowedTypes : SAFE_EXTENSIONS).map((t) => t.toLowerCase());
 
   const allowedExtensions = {
     resume: ["pdf", "doc", "docx"],
@@ -63,21 +68,21 @@ const createUploader = ({
       // Resume validation
       if (file.fieldname === "resume") {
         if (!allowedExtensions.resume.includes(ext)) {
-          return cb(new Error("Resume must be PDF, DOC, or DOCX"));
+          return cb(badFile("Resume must be PDF, DOC, or DOCX"));
         }
       }
 
       // Additional document validation
       if (file.fieldname === "additionalDocument") {
         if (!allowedExtensions.additionalDocument.includes(ext)) {
-          return cb(new Error("Additional document file type not allowed"));
+          return cb(badFile("Additional document file type not allowed"));
         }
       }
 
       // Syllabus PDF validation
       if (file.fieldname === "syllabusPdf") {
         if (!allowedExtensions.syllabusPdf.includes(ext)) {
-          return cb(new Error("Syllabus must be a PDF file"));
+          return cb(badFile("Syllabus must be a PDF file"));
         }
       }
 
@@ -87,8 +92,12 @@ const createUploader = ({
         file.fieldname.toLowerCase().includes("logo")
       ) {
         if (!allowedExtensions.image.includes(ext)) {
-          return cb(new Error("Images must be JPG, PNG, or WEBP"));
+          return cb(badFile("Images must be JPG, PNG, or WEBP"));
         }
+      }
+
+      if (!allowedForRoute.includes(ext)) {
+        return cb(badFile(`File type .${ext} is not allowed`));
       }
 
       cb(null, true);

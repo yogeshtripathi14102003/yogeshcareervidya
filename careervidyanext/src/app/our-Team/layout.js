@@ -1,25 +1,5 @@
-export const metadata = {
-  title: "Meet Our Expert Career Counselors | CareerVidya",
-  description:
-    "Find expert career counselors at CareerVidya and book a personalised career guidance session.",
-
-  alternates: {
-    canonical: "https://careervidya.in/our-Team",
-  },
-
-  robots: {
-    index: true,
-    follow: true,
-  },
-
-  openGraph: {
-    title: "Meet Our Expert Career Counselors | CareerVidya",
-    description:
-      "Find expert career counselors at CareerVidya and book a personalised career guidance session.",
-    url: "https://careervidya.in/our-Team",
-    type: "website",
-  },
-};
+import { pageMetadata } from "@/lib/seo";
+export const metadata = pageMetadata("/our-team");
 
 export default function TeamExpandLayout({ children }) {
   return children;

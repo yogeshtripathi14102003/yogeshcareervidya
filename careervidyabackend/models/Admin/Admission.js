@@ -1,5 +1,3 @@
-
-
 import mongoose from "mongoose";
 
 const admissionSchema = new mongoose.Schema(

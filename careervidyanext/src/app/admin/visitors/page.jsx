@@ -1,137 +1,114 @@
 "use client";
-
-import { useEffect, useState } from "react";
-import api from "@/utlis/api.js";
-import { LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid, ResponsiveContainer } from "recharts";
-
-import VisitorList from "@/app/admin/components/VisitorList.jsx";
+// Admin · Visitor analytics: totals, daily visits chart, course funnel, visitor list.
+import { useMemo, useState } from "react";
+import { CalendarDays, Eye, Globe, History, Users } from "lucide-react";
+import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import {
+  DataPanel, DataTable, FilterBar, PageHeader, Panel, RefreshButton, RowAction, StatCard, TablePagination,
+  matches, paginate, useTableState,
+} from "@/components/dashboard";
+import api from "@/lib/api";
+import { ENDPOINTS } from "@/lib/api/endpoints.js";
+import { useApiQuery } from "@/hooks";
+import { visitorService } from "@/services";
 import ViewVisitorModal from "@/app/admin/components/ViewVisitorModal.jsx";
 
+const COURSE_SORTS = [
+  { key: "views", label: "Top viewed" },
+  { key: "conversion", label: "Top converted" },
+  { key: "registrations", label: "Most registered" },
+];
+
 export default function VisitorDashboard() {
-  const [total, setTotal] = useState(0);
-  const [daily, setDaily] = useState([]);
-  const [showList, setShowList] = useState(false);
-  const [selectedVisitor, setSelectedVisitor] = useState(null);
-  const [topCourses, setTopCourses] = useState([]);
-  const [topCoursesBy, setTopCoursesBy] = useState("views");
+  const [courseSort, setCourseSort] = useState("views");
+  const [viewing, setViewing] = useState(null);
+  const tb = useTableState({ pageSize: 20 });
 
-  const fetchStats = async () => {
-    try {
-      const [totalRes, dailyRes] = await Promise.all([
-        api.get("/api/v1/total"),
-        api.get("/api/v1/daily"),
-      ]);
-      setTotal(totalRes.data?.totalVisitors || 0);
-      setDaily(dailyRes.data?.dailyVisitors || []);
-    } catch (error) {
-      console.error(error);
-    }
-  };
+  const total = useApiQuery(["admin", "visitors", "total"], () => visitorService.total());
+  const daily = useApiQuery(["admin", "visitors", "daily"], () => visitorService.daily());
+  const visitors = useApiQuery(["admin", "visitors", "unique"], () => visitorService.unique());
+  const courses = useApiQuery(["admin", "visitors", "courses", courseSort], () =>
+    api.get(ENDPOINTS.analytics.topCourses, { params: { by: courseSort, limit: 10 } }).then((r) => r.data?.data || [])
+  );
 
-  const fetchTopCourses = async (by) => {
-    try {
-      const res = await api.get("/api/v1/analytics/courses/top", { params: { by, limit: 10 } });
-      setTopCourses(res.data?.data || []);
-    } catch (error) {
-      console.error(error);
-    }
-  };
+  // API: [{ _id: { date: "YYYY-MM-DD" (UTC) }, count }] newest first → chart wants oldest first.
+  const days = useMemo(
+    () => (daily.data || []).map((d) => ({ date: d._id?.date ?? String(d._id ?? ""), count: d.count || 0 })).sort((a, b) => a.date.localeCompare(b.date)),
+    [daily.data]
+  );
+  const todayUTC = new Date().toISOString().slice(0, 10);
+  const today = days.find((d) => d.date === todayUTC)?.count ?? 0;
+  const last30 = days.slice(-30);
 
-  useEffect(() => { fetchStats(); }, []);
-  useEffect(() => { fetchTopCourses(topCoursesBy); }, [topCoursesBy]);
+  const list = useMemo(() => (visitors.data || []).filter((v) => matches(v, tb.debouncedSearch, ["ip"])), [visitors.data, tb.debouncedSearch]);
+  const view = paginate(list, tb);
+
+  const courseCols = [
+    { key: "name", label: "Course", primary: true, render: (c) => <span className="font-semibold text-slate-900">{c.name || c.slug || c.courseId}</span> },
+    { key: "totalViews", label: "Views", align: "right" },
+    { key: "uniqueVisitors", label: "Unique", align: "right" },
+    { key: "brochureDownloads", label: "Brochure", align: "right" },
+    { key: "applyClicks", label: "Apply clicks", align: "right" },
+    { key: "registrations", label: "Registrations", align: "right" },
+    { key: "conversionRate", label: "Conversion", align: "right", render: (c) => <span className="font-semibold">{c.conversionRate}%</span> },
+  ];
+  const visitorCols = [
+    { key: "ip", label: "IP address", primary: true, render: (v) => <span className="font-mono text-xs">{v.ip}</span> },
+    { key: "visits", label: "Visits", align: "right" },
+    { key: "actions", label: "", align: "right", render: (v) => <RowAction icon={Eye} label="View" tone="blue" onClick={() => setViewing(v._id)} /> },
+  ];
 
   return (
-    <div className="p-6 space-y-8">
-      <h1 className="text-2xl font-bold">📊 Visitor Analytics</h1>
+    <div className="space-y-5">
+      <PageHeader title="Visitor analytics" subtitle="Website traffic and how courses convert." />
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <Stat title="Total Visits" value={total} />
-        <Stat title="Today Visits" value={daily.length ? daily[0].count : 0} />
-        <Stat title="Days Tracked" value={daily.length} />
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <StatCard icon={Globe} label="Total visits" value={total.data ?? 0} loading={total.isPending} />
+        <StatCard icon={CalendarDays} label="Today" value={today} tone="green" loading={daily.isPending} />
+        <StatCard icon={Users} label="Unique visitors" value={visitors.data?.length ?? 0} tone="violet" loading={visitors.isPending} />
+        <StatCard icon={History} label="Days tracked" value={days.length} tone="amber" loading={daily.isPending} />
       </div>
 
-      <button onClick={() => setShowList(!showList)} className="px-4 py-2 bg-blue-600 text-white rounded">
-        {showList ? "Hide Visitors" : "View Visitors"}
-      </button>
+      <Panel title="Daily visits" subtitle="Last 30 days" query={daily} empty={!days.length}>
+        <div className="h-72">
+          <ResponsiveContainer width="100%" height="100%">
+            <LineChart data={last30} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#eef2f7" />
+              <XAxis dataKey="date" tickFormatter={(d) => d.slice(5)} tick={{ fontSize: 11, fill: "#64748b" }} />
+              <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: "#64748b" }} />
+              <Tooltip />
+              <Line type="monotone" dataKey="count" name="Visits" stroke="var(--cv-primary)" strokeWidth={2} dot={false} />
+            </LineChart>
+          </ResponsiveContainer>
+        </div>
+      </Panel>
 
-      {showList && <VisitorList onView={setSelectedVisitor} />}
-      {selectedVisitor && <ViewVisitorModal visitorId={selectedVisitor} onClose={() => setSelectedVisitor(null)} />}
-
-      <div className="bg-white p-6 shadow rounded">
-        <h2 className="font-semibold mb-4">📈 Daily Visits</h2>
-        <ResponsiveContainer width="100%" height={300}>
-          <LineChart data={daily}>
-            <CartesianGrid strokeDasharray="3 3" />
-            <XAxis dataKey="_id" />
-            <YAxis allowDecimals={false} />
-            <Tooltip />
-            <Line type="monotone" dataKey="count" strokeWidth={2} />
-          </LineChart>
-        </ResponsiveContainer>
-      </div>
-
-      <div className="bg-white p-6 shadow rounded">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="font-semibold">🎓 Course Analytics</h2>
-          <div className="flex gap-2 text-xs">
-            {[
-              { key: "views", label: "Top Viewed" },
-              { key: "conversion", label: "Top Converted" },
-              { key: "registrations", label: "Most Registered" },
-            ].map((opt) => (
+      <DataPanel
+        title="Course analytics"
+        actions={
+          <div className="flex flex-wrap gap-1.5">
+            {COURSE_SORTS.map((o) => (
               <button
-                key={opt.key}
-                onClick={() => setTopCoursesBy(opt.key)}
-                className={`px-3 py-1.5 rounded-full font-medium ${
-                  topCoursesBy === opt.key ? "bg-indigo-600 text-white" : "bg-gray-100 text-gray-600"
-                }`}
+                key={o.key}
+                onClick={() => setCourseSort(o.key)}
+                className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${courseSort === o.key ? "bg-primary text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"}`}
               >
-                {opt.label}
+                {o.label}
               </button>
             ))}
           </div>
-        </div>
+        }
+      >
+        <DataTable columns={courseCols} rows={courses.data || []} rowKey="courseId" pending={courses.isPending} fetching={courses.isFetching} error={courses.isError} onRetry={courses.refetch} emptyMessage="No course view data yet" />
+      </DataPanel>
 
-        {topCourses.length === 0 ? (
-          <p className="text-sm text-gray-400">No course view data yet.</p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="text-left text-gray-400 border-b">
-                  <th className="py-2 pr-4">Course</th>
-                  <th className="py-2 pr-4">Views</th>
-                  <th className="py-2 pr-4">Unique Visitors</th>
-                  <th className="py-2 pr-4">Brochure DL</th>
-                  <th className="py-2 pr-4">Apply Clicks</th>
-                  <th className="py-2 pr-4">Registrations</th>
-                  <th className="py-2 pr-4">Conversion %</th>
-                </tr>
-              </thead>
-              <tbody>
-                {topCourses.map((c) => (
-                  <tr key={c.courseId} className="border-b last:border-0">
-                    <td className="py-2 pr-4 font-medium">{c.name || c.slug || c.courseId}</td>
-                    <td className="py-2 pr-4">{c.totalViews}</td>
-                    <td className="py-2 pr-4">{c.uniqueVisitors}</td>
-                    <td className="py-2 pr-4">{c.brochureDownloads}</td>
-                    <td className="py-2 pr-4">{c.applyClicks}</td>
-                    <td className="py-2 pr-4">{c.registrations}</td>
-                    <td className="py-2 pr-4">{c.conversionRate}%</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
+      <DataPanel title="Visitors" count={list.length} actions={<RefreshButton query={visitors} />}>
+        <FilterBar search={tb.search} onSearch={tb.setSearch} searchPlaceholder="Search IP address…" dirty={tb.dirty} onClear={tb.reset} />
+        <DataTable columns={visitorCols} rows={view.rows} numbered offset={view.offset} pending={visitors.isPending} fetching={visitors.isFetching} error={visitors.isError} onRetry={visitors.refetch} onRowClick={(v) => setViewing(v._id)} emptyMessage="No visitors found" />
+        <TablePagination page={view.page} pageSize={tb.pageSize} total={view.total} onPage={tb.setPage} onPageSize={tb.setPageSize} />
+      </DataPanel>
+
+      {viewing && <ViewVisitorModal visitorId={viewing} onClose={() => setViewing(null)} />}
     </div>
   );
 }
-
-const Stat = ({ title, value }) => (
-  <div className="bg-white p-5 shadow rounded">
-    <p className="text-gray-500">{title}</p>
-    <h2 className="text-3xl font-bold">{value}</h2>
-  </div>
-);

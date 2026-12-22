@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import api from "@/utlis/api"; // your axios instance
+import api from "@/lib/api"; // your axios instance
 import * as XLSX from "xlsx";
 import { saveAs } from "file-saver";
 import { X } from "lucide-react";
+import { ENDPOINTS } from "@/lib/api/endpoints.js";
 
 export default function OfferAppliedStudents({ onClose }) {
   const [students, setStudents] = useState([]);
@@ -15,7 +16,7 @@ export default function OfferAppliedStudents({ onClose }) {
   useEffect(() => {
     const fetchStudents = async () => {
       try {
-        const res = await api.get("/api/v1/students"); // your API endpoint
+        const res = await api.get(ENDPOINTS.students.root); // your API endpoint
         const offerStudents = res.data.students.filter(
           (student) => student.subsidyCoupon && student.subsidyCoupon !== ""
         );

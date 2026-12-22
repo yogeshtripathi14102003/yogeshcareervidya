@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { gtm } from "@/lib/gtm.js";
 
 export default function FloatingButtons({
     whatsappNumber = "919289716667",
@@ -19,12 +20,7 @@ export default function FloatingButtons({
     const whatsappUrl = `https://wa.me/${whatsappNumber}?text=${whatsappMessage}`;
 
     const handleWhatsAppClick = () => {
-        if (typeof window !== "undefined" && window.gtag) {
-            window.gtag("event", "whatsapp_click", {
-                event_category: "engagement",
-                event_label: "floating_button",
-            });
-        }
+        gtm.whatsapp();
         window.open(whatsappUrl, "_blank", "noopener,noreferrer");
     };
 

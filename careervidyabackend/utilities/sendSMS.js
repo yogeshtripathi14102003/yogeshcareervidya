@@ -1,16 +1,6 @@
-import twilio from "twilio";
+// Legacy path — uses the common Twilio messaging service.
+// FIX: the old version wrapped every message in "Your password reset code is …",
+// so OTP texts arrived as "Your password reset code is Your OTP is 123456".
+import { messaging } from "../src/common/services/messaging/index.js";
 
-const accountSid = process.env.TWILIO_SID;
-const twilioAuthToken = process.env.TWILIO_AUTH_TOKEN;
-const twilioPhone = process.env.TWILIO_PHONE;
-
-const client = twilio(accountSid, twilioAuthToken);
-
-
-export const sendToSMS = async (phoneNumber, generatedCode) => {
-  await client.messages.create({
-    body: `Your password reset code is ${generatedCode}`,
-    to: phoneNumber,
-    from: twilioPhone,
-  });
-};
+export const sendToSMS = (phoneNumber, text) => messaging.sms(phoneNumber, text);

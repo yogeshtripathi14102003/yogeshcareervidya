@@ -1,6 +1,7 @@
 "use client";
 
-import api from "@/utlis/api.js";
+import api from "@/lib/api";
+import { ENDPOINTS } from "@/lib/api/endpoints.js";
 
 export default function VideoCard({ video, refresh }) {
 
@@ -9,7 +10,7 @@ export default function VideoCard({ video, refresh }) {
     if (!confirm("Delete this video?")) return;
 
     try {
-      await api.delete(`/api/v1/videos/${video._id}`);
+      await api.delete(ENDPOINTS.content.videoById(video._id));
 
       alert("Video Deleted ✅");
       refresh();

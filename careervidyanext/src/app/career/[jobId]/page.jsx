@@ -1,9 +1,11 @@
+import { buildMetadata, excerpt, notFoundMetadata } from "@/lib/seo";
 import { notFound } from "next/navigation";
-import { serverFetch } from "@/utlis/serverFetch";
+import { serverFetch } from "@/lib/api/serverFetch.js";
 import JobDetailClient from "@/app/career/JobDetailClient.jsx";
+import { ENDPOINTS } from "@/lib/api/endpoints.js";
 
 async function getJobData(jobId) {
-  const { ok, data } = await serverFetch(`/api/v1/addjob/${jobId}`, {
+  const { ok, data } = await serverFetch(ENDPOINTS.careers.jobById(jobId), {
     next: { revalidate: 120 },
   });
   if (!ok) return null;
@@ -13,27 +15,13 @@ async function getJobData(jobId) {
 export async function generateMetadata({ params }) {
   const { jobId } = await params;
   const job = await getJobData(jobId);
+  if (!job) return notFoundMetadata("Job");
 
-  if (!job) {
-    return {
-      title: "Job Not Found",
-      robots: { index: false, follow: true },
-    };
-  }
-
-  const title = `${job.title} — Careers at CareerVidya`;
-  const description =
-    job.description?.slice(0, 155) ||
-    `${job.title} opening at CareerVidya, ${job.location || ""}.`;
-
-  return {
-    title,
-    description,
-    alternates: {
-      canonical: `https://careervidya.in/career/${jobId}`,
-    },
-    openGraph: { title, description, type: "website" },
-  };
+  return buildMetadata({
+    title: `${job.title} – Careers`,
+    description: excerpt(job.description) || `${job.title} opening at CareerVidya${job.location ? `, ${job.location}` : ""}.`,
+    path: `/career/${jobId}`,
+  });
 }
 
 export default async function JobDetailPage({ params }) {

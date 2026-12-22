@@ -15,10 +15,9 @@ import {
   School,
   Briefcase,
 } from "lucide-react";
-import { cleanHtml } from "@/utlis/cleanHtml.js";
-import AuthModal from "@/app/university/AuthModal.jsx";
+import { cleanHtml } from "@/lib/cleanHtml.js";
 import { useAuth } from "@/context/AuthContext.jsx";
-import Applicationpopup from "@/app/university/Applictionpopup.jsx";
+import { useApplyAction } from "@/features/auth";
 
 /* ═══════════════════════════════════════════════
    SMART ICON — Course name ke hisaab se
@@ -42,11 +41,8 @@ const getCourseIcon = (courseName) => {
 export default function EligibilitySection({ data }) {
   const [hoveredIndex, setHoveredIndex] = useState(null);
 
-  const { isAuthenticated, isLoading: authLoading } = useAuth();
-  const [authOpen, setAuthOpen] = useState(false);
-  const [pendingAction, setPendingAction] = useState(null);
-
-  const [openPopup, setOpenPopup] = useState(false);
+  const { isLoading: authLoading } = useAuth();
+  const apply = useApplyAction();
 
   const eligibility = data?.eligibility || {};
 
@@ -61,29 +57,7 @@ export default function EligibilitySection({ data }) {
   const hasContent =
     heading || description || criteria.length > 0 || points.length > 0;
 
-  const openActionPopup = (type) => {
-    if (authLoading) return;
-    if (isAuthenticated) {
-      setOpenPopup(true);
-    } else {
-      setPendingAction(type);
-      setAuthOpen(true);
-    }
-  };
-
-  const handleAuthSuccess = () => {
-    setAuthOpen(false);
-    if (pendingAction) {
-      setTimeout(() => {
-        setOpenPopup(true);
-        setPendingAction(null);
-      }, 250);
-    }
-  };
-
-  const closePopup = () => {
-    setOpenPopup(false);
-  };
+  const openActionPopup = () => apply();
 
   if (!hasContent) return null;
 
@@ -308,30 +282,6 @@ export default function EligibilitySection({ data }) {
           </div>
         </div>
       </section>
-
-      {/* AUTH MODAL */}
-      {authOpen && (
-        <AuthModal
-          onClose={() => {
-            setAuthOpen(false);
-            setPendingAction(null);
-          }}
-          defaultTab="login"
-          onSuccess={handleAuthSuccess}
-          universityName={data?.name || ""}
-        />
-      )}
-
-      {/* APPLICATION POPUP */}
-      {openPopup && (
-        <Applicationpopup
-          open={openPopup}
-          setOpen={setOpenPopup}
-          onClose={closePopup}
-          universityName={data?.name || ""}
-          course={{ name: "General Admission" }}
-        />
-      )}
     </>
   );
 }

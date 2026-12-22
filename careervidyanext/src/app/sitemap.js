@@ -1,4 +1,7 @@
-const SITE_URL = "https://careervidya.in";
+import { ENDPOINTS } from "@/lib/api/endpoints.js";
+import { SITE, SITEMAP_PATHS } from "@/config/seo";
+
+const SITE_URL = SITE.url;
 const API_URL = process.env.API_URL;
 
 // Fetches every page of a paginated list endpoint, up to a safety cap, and
@@ -41,31 +44,18 @@ async function fetchAll(path, { dataKey = "data" } = {}) {
 }
 
 export default async function sitemap() {
-  const staticRoutes = [
-    "",
-    "/Aboutus",
-    "/contactus",
-    "/course",
-    "/university",
-    "/blog",
-    "/career",
-    "/explore",
-    "/counselling",
-    "/OurTeam",
-    "/whycareervidya",
-    "/PrivacyPolicy",
-    "/Terms&Conditions",
-  ].map((path) => ({
-    url: `${SITE_URL}${path}`,
+  // Static pages come from config/seo.js (every page not marked noindex).
+  const staticRoutes = SITEMAP_PATHS.map((path) => ({
+    url: `${SITE_URL}${path === "/" ? "" : path}`,
     lastModified: new Date(),
     changeFrequency: "weekly",
-    priority: path === "" ? 1 : 0.7,
+    priority: path === "/" ? 1 : 0.7,
   }));
 
   const [courses, universities, blogs] = await Promise.all([
-    fetchAllPages("/api/v1/course", { itemsKey: "courses", totalPagesKey: "totalPages" }),
-    fetchAll("/api/v1/university"),
-    fetchAll("/api/v1/blog"),
+    fetchAllPages(ENDPOINTS.course.root, { itemsKey: "courses", totalPagesKey: "totalPages" }),
+    fetchAll(ENDPOINTS.university.root),
+    fetchAll(ENDPOINTS.blog.root),
   ]);
 
   const courseRoutes = courses

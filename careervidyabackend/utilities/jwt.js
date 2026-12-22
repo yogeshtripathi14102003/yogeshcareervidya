@@ -3,7 +3,6 @@ import jwt from "jsonwebtoken";
 const ACCESS_TOKEN_EXPIRY = { expiresIn: process.env.ACCESS_TOKEN_EXPIRY || "15m" };
 const REFRESH_TOKEN_EXPIRY = { expiresIn: process.env.REFRESH_TOKEN_EXPIRY || "7d" };
 
-
 const generateAccessToken = (userId, role = "user") =>{
     return jwt.sign({id:userId, role},process.env.JWT_ACCESS_SECRET,ACCESS_TOKEN_EXPIRY);
 }

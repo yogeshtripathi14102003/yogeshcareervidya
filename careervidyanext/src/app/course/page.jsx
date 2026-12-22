@@ -1,10 +1,8 @@
-
-
-
-
+import { pageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import Image from "next/image";
-import { serverFetch, resolveImageUrl } from "@/utlis/serverFetch";
+import { serverFetch, resolveImageUrl } from "@/lib/api/serverFetch.js";
+import { ENDPOINTS } from "@/lib/api/endpoints.js";
 
 /* =========================================================
    PAGE CONFIG
@@ -21,56 +19,7 @@ const OG_IMAGE = `${SITE_URL}/images/og-course.jpg`;
    SEO METADATA
 ========================================================= */
 
-export const metadata = {
-  title: "Top Online Courses & Partner Universities | CareerVidya",
-
-  description:
-    "Explore top online courses and partner universities. Compare fees, duration, eligibility, and career opportunities at CareerVidya.",
-
-  alternates: {
-    canonical: PAGE_URL,
-  },
-
-  robots: {
-    index: true,
-    follow: true,
-  },
-
-  openGraph: {
-    title: "Top Online Courses & Partner Universities | CareerVidya",
-
-    description:
-      "Explore top online courses and partner universities. Compare fees, duration, eligibility, and career opportunities at CareerVidya.",
-
-    url: PAGE_URL,
-
-    siteName: "CareerVidya",
-
-    locale: "en_IN",
-
-    type: "website",
-
-    images: [
-      {
-        url: OG_IMAGE,
-        width: 1200,
-        height: 630,
-        alt: "Top Online Courses and Partner Universities on CareerVidya",
-      },
-    ],
-  },
-
-  twitter: {
-    card: "summary_large_image",
-
-    title: "Top Online Courses & Partner Universities | CareerVidya",
-
-    description:
-      "Explore top online courses and partner universities at CareerVidya.",
-
-    images: [OG_IMAGE],
-  },
-};
+export const metadata = pageMetadata("/course");
 
 /* =========================================================
    GET COURSES
@@ -78,7 +27,7 @@ export const metadata = {
 
 async function getCourses() {
   try {
-    const { ok, data } = await serverFetch("/api/v1/course", {
+    const { ok, data } = await serverFetch(ENDPOINTS.course.root, {
       next: {
         revalidate: 3600,
       },
@@ -102,7 +51,7 @@ async function getCourses() {
 
 async function getUniversities() {
   try {
-    const { ok, data } = await serverFetch("/api/v1/university", {
+    const { ok, data } = await serverFetch(ENDPOINTS.university.root, {
       next: {
         revalidate: 3600,
       },
@@ -143,7 +92,7 @@ function CourseCard({ course }) {
   const courseName = course?.name?.trim() || "Online Course";
 
   const courseImage =
-    course?.courseLogo?.url || "/fallback.png";
+    course?.courseLogo?.url || "/fallback-logo.png";
 
   return (
     <Link

@@ -14,6 +14,8 @@ const realtimeNotificationSchema = new mongoose.Schema(
       enum: [
         "lead_assigned",
         "lead_logged_in",
+        "lead_registered",
+        "coupon_applied",
         "lead_revisited",
         "lead_viewed_fees",
         "lead_brochure_download",

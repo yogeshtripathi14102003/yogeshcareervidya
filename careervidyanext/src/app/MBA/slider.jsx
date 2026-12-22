@@ -1,5 +1,4 @@
 import React from 'react';
-// import Image from 'next/image'; // For production, use the Next.js Image component
 
 // Dummy data representing the logos
 const logos = [

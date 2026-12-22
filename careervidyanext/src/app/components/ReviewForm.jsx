@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import api from "@/utlis/api.js";
+import api from "@/lib/api";
+import { ENDPOINTS } from "@/lib/api/endpoints.js";
 
 export default function ReviewForm({ counsellorId, onSuccess }) {
 
@@ -22,7 +23,7 @@ export default function ReviewForm({ counsellorId, onSuccess }) {
     if (!email || !counsellorId) return;
 
     try {
-      const res = await api.get(`/api/v1/review/${counsellorId}`);
+      const res = await api.get(ENDPOINTS.content.reviewsByCounsellor(counsellorId));
 
       const existing = res.data.reviews.find(
         (r) => r.email && r.email.toLowerCase() === email.toLowerCase()
@@ -67,7 +68,7 @@ export default function ReviewForm({ counsellorId, onSuccess }) {
     try {
       setLoading(true);
 
-      await api.post("/api/v1/review", {
+      await api.post(ENDPOINTS.content.reviews, {
         counsellorId: counsellorId, // ✅ FIXED
         rating,
         comment,

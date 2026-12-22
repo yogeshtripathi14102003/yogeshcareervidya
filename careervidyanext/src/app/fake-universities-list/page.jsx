@@ -1,4 +1,3 @@
-
 "use client";
 import Header from "@/app/layout/Header";
 import Footer from "@/app/layout/Footer";

@@ -1,10 +1,8 @@
+import { pageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { MailX } from "lucide-react";
 
-export const metadata = {
-  title: "Unsubscribed",
-  robots: { index: false, follow: false },
-};
+export const metadata = pageMetadata("/newsletter/unsubscribed");
 
 export default function UnsubscribedPage() {
   return (

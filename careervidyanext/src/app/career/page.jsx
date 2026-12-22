@@ -1,19 +1,16 @@
+import { pageMetadata } from "@/lib/seo";
 import JobsClient from "@/app/career/JobsClient.jsx";
-import { serverFetch } from "@/utlis/serverFetch.js"; // 👈 adjust this path to wherever serverFetch.js actually lives
+import { serverFetch } from "@/lib/api/serverFetch.js"; // 👈 adjust this path to wherever serverFetch.js actually lives
+import { ENDPOINTS } from "@/lib/api/endpoints.js";
 
 export const dynamic = "force-dynamic"; // ✅ build error fix
 
-export const metadata = {
-  title: "Career Opportunities at Careervidya | Join Our Team",
-  description:
-    "Explore the latest job openings at Careervidya. Accelerate your career with us.",
-  alternates: { canonical: "https://careervidya.in/career" },
-};
+export const metadata = pageMetadata("/career");
 
 // ✅ Uses the shared serverFetch utility so error handling,
 // timeout, and env var checks are all centralized in one place.
 async function getJobs() {
-  const result = await serverFetch("/api/v1/addjob");
+  const result = await serverFetch(ENDPOINTS.careers.jobs);
 
   if (!result.ok) {
     console.error("getJobs: failed to load jobs", result.status);

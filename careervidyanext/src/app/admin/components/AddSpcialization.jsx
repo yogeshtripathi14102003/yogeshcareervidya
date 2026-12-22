@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import API from "@/utlis/api.js";
-import GetCourseForSpecialization from "@/app/admin/getonelyonline/getcourseforspecialization.jsx";
+import API from "@/lib/api";
+import GetCourseForSpecialization from "@/app/admin/edit-course/getcourseforspecialization.jsx";
+import { ENDPOINTS } from "@/lib/api/endpoints.js";
 
 export default function AddProgram() {
   const [loading, setLoading] = useState(false);
@@ -34,7 +35,7 @@ export default function AddProgram() {
   useEffect(() => {
     const fetchCourses = async () => {
       try {
-        const res = await API.get("/api/v1/course");
+        const res = await API.get(ENDPOINTS.course.root);
 
         const list = Array.isArray(res.data?.data)
           ? res.data.data
@@ -112,7 +113,7 @@ export default function AddProgram() {
       if (files.programLogo) fd.append("programLogo", files.programLogo);
       if (files.syllabusPdf) fd.append("syllabusPdf", files.syllabusPdf);
 
-      await API.post("/api/v1/program", fd);
+      await API.post(ENDPOINTS.specialization.root, fd);
 
       alert("✅ Program created successfully");
     } catch (err) {

@@ -1,4 +1,4 @@
-const SITE_URL = "https://careervidya.in";
+import { SITE, PRIVATE_PREFIXES } from "@/config/seo";
 
 export default function robots() {
   return {
@@ -6,20 +6,10 @@ export default function robots() {
       {
         userAgent: "*",
         allow: "/",
-        disallow: [
-          "/admin",
-          "/admin/",
-          "/user",
-          "/user/",
-          "/counselordashbord",
-          "/counselordashbord/",
-          "/api/",
-          "/components/", // embeddable UI fragments, accidentally routable — not real pages
-          "/newsletter/confirm",
-          "/newsletter/unsubscribed",
-        ],
+        disallow: [...PRIVATE_PREFIXES.map((p) => `${p}/`), ...PRIVATE_PREFIXES, "/api/", "/newsletter/", "/compare", "/coming-soon"],
       },
     ],
-    sitemap: `${SITE_URL}/sitemap.xml`,
+    sitemap: `${SITE.url}/sitemap.xml`,
+    host: SITE.url,
   };
 }

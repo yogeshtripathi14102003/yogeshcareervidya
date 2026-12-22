@@ -1,7 +1,6 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import Image from "next/image";
 
 export default function ComingSoonPage() {
   const router = useRouter();
@@ -19,7 +18,6 @@ export default function ComingSoonPage() {
 
       <div className="text-center max-w-xl">
         {/* Optional Logo */}
-        {/* <Image src="/logo.png" alt="Logo" width={120} height={120} className="mx-auto mb-6" /> */}
 
         <h1 className="text-4xl md:text-6xl font-bold mb-4">
           Coming Soon 🚀

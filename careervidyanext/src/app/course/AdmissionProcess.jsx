@@ -1,31 +1,17 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import Signup from "@/app/signup/page.jsx";
+import React from "react";
+import { useAuthDialog } from "@/features/auth";
+import { useIsGuest } from "@/features/auth/GuestOnly.jsx";
 
 /* ═══════════════════════════════════════════════
    LOGIN CHECK
 ═══════════════════════════════════════════════ */
-const isLoggedIn = () => {
-  if (typeof window === "undefined") return false;
-  return !!localStorage.getItem("accessToken");
-};
 
 export default function AdmissionProcess({ steps, courseTitle }) {
-  const [showSignup, setShowSignup] = useState(false);
-  const [loggedIn, setLoggedIn] = useState(false);
+  const { openAuth } = useAuthDialog();
+  const loggedIn = !useIsGuest();
 
-  useEffect(() => {
-    const check = () => setLoggedIn(isLoggedIn());
-    check();
-
-    window.addEventListener("storage", check);
-    window.addEventListener("focus", check);
-    return () => {
-      window.removeEventListener("storage", check);
-      window.removeEventListener("focus", check);
-    };
-  }, []);
 
   if (!steps || steps.length === 0) return null;
 
@@ -52,7 +38,7 @@ export default function AdmissionProcess({ steps, courseTitle }) {
 
   const handleStartApplication = () => {
     if (!loggedIn) {
-      setShowSignup(true);
+      openAuth();
       return;
     }
     const target =
@@ -340,10 +326,6 @@ export default function AdmissionProcess({ steps, courseTitle }) {
           )}
         </div>
       </section>
-
-      {showSignup && (
-        <Signup onClose={() => setShowSignup(false)} courseName={courseTitle} />
-      )}
     </>
   );
 }

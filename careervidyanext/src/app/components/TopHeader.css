@@ -50,7 +50,7 @@
 /* CTA COUNSELING BUTTON — Gradient */
 /* ================================================= */
 .cta-counseling-btn {
-  background: linear-gradient(180deg, #ec7425, #c15304);
+  background: linear-gradient(180deg, var(--cv-accent), var(--cv-accent-dark));
   color: #fff;
   border: none;
   padding: 4px 12px;
@@ -63,7 +63,7 @@
 }
 
 .cta-counseling-btn:hover {
-  background: linear-gradient(180deg, #c15304, #a34203);
+  background: linear-gradient(180deg, var(--cv-accent-dark), var(--cv-accent-deep));
   transform: translateY(-1px);
   box-shadow: 0 6px 15px rgba(193, 83, 4, 0.4);
 }
@@ -72,14 +72,14 @@
 /* CONFIRM SLOT BUTTON — Gradient */
 /* ================================================= */
 .cta-confirm-btn {
-  background: linear-gradient(180deg, #ec7425, #c15304);
+  background: linear-gradient(180deg, var(--cv-accent), var(--cv-accent-dark));
   color: #fff;
   transition: all 0.25s ease;
   box-shadow: 0 4px 14px rgba(193, 83, 4, 0.35);
 }
 
 .cta-confirm-btn:hover {
-  background: linear-gradient(180deg, #c15304, #a34203);
+  background: linear-gradient(180deg, var(--cv-accent-dark), var(--cv-accent-deep));
   box-shadow: 0 6px 18px rgba(193, 83, 4, 0.5);
   transform: translateY(-1px);
 }
@@ -184,7 +184,7 @@
 /* MODAL SUBMIT — Gradient */
 /* ================================================= */
 .modal-submit-btn {
-  background: linear-gradient(180deg, #ec7425, #c15304);
+  background: linear-gradient(180deg, var(--cv-accent), var(--cv-accent-dark));
   color: #fff;
   border: none;
   padding: 12px;
@@ -198,7 +198,7 @@
 }
 
 .modal-submit-btn:hover {
-  background: linear-gradient(180deg, #c15304, #a34203);
+  background: linear-gradient(180deg, var(--cv-accent-dark), var(--cv-accent-deep));
   box-shadow: 0 6px 16px rgba(193, 83, 4, 0.45);
   transform: translateY(-1px);
 }
@@ -231,4 +231,20 @@
     font-size: 10px;
   }
   .separator { margin: 0 -2px; }
+}
+/* Phones: the bar must never be wider than the screen (it was making every
+   page scroll sideways). Links scroll inside the bar; CTA + language stay. */
+@media (max-width: 640px) {
+  .topheader-inner { gap: 8px; padding: 4px 10px; }
+  .topheader-center { flex-shrink: 0; }
+  .topheader-right { flex: 1 1 auto; min-width: 0; justify-content: flex-end; }
+  .topheader-right .cv-prefs { margin-left: 8px; flex-shrink: 0; }
+  .top-nav-links {
+    min-width: 0; gap: 10px; overflow-x: auto; white-space: nowrap;
+    scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  }
+  .top-nav-links::-webkit-scrollbar { display: none; }
+  .top-link { flex-shrink: 0; font-size: 11px; }
+  .separator { display: none; }
+  .cta-counseling-btn { white-space: nowrap; }
 }

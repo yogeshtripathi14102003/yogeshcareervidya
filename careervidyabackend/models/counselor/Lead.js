@@ -1,76 +1,3 @@
-
-// import mongoose from "mongoose";
-
-// const LeadSchema = new mongoose.Schema(
-//   {
-//     name: { type: String, required: true },
-//     phone: { type: String, required: true },
-//     email: { type: String },
-//     course: { type: String },
-//     city: { type: String },
-//     state: { type: String }, // Module 5: needed for state-wise auto-assignment
-//     remark: { type: String },
-//     action: { type: String },
-//     referralName: { type: String }, 
-//     studentName: { type: String },
-//     referralMobile: { type: String },
-//     branch: { type: String },
-//     universityName: { type: String },
-
-//     // ---- Module 4: Lead Analytics ----
-//     source: {
-//       type: String,
-//       enum: ["Website Inquiry", "Website Registration", "Manual Upload", "Imported Lead", "Referral", "Campaign", "Other"],
-//       default: "Manual Upload",
-//     },
-//     assignedAt: { type: Date }, // when assignedTo was last set
-//     firstResponseAt: { type: Date }, // first counselor action after creation
-//     lastFollowUpAt: { type: Date }, // denormalized from followUpHistory, for fast sorting/queries
-//     lostReason: { type: String }, // captured when status moves to a "lost" bucket
-//     leadScore: { type: Number, default: 0 }, // populated by Module 11's scoring engine
-//     resolvedAt: { type: Date }, // Module 9: when this lead first reached a terminal status
-//     lastVisitedAt: { type: Date }, // Module 7: last time this lead was seen browsing the site
-//     firedAutomationSteps: { type: [String], default: [] }, // Module 8: which escalation steps already fired since the last follow-up
-
-//     status: {
-//       type: String,
-//       enum: [
-//         "New", "Not Interested", "Details Shared", "Follow-up", 
-//         "Hot Lead", "University Issue", "Fee Issue", "Distance Issue", 
-//         "Language Issue", "Not Picked", "Admission Done",
-//       ],
-//       default: "New",
-//     },
-//     assignedTo: {
-//       type: mongoose.Schema.Types.ObjectId,
-//       ref: "Counselor",
-//     },
-//     assignedToName: { type: String },
-//     followUpDate: { type: Date },
-//     reminderDate: { type: String },
-//     reminderTime: { type: String },
-//     followUpHistory: [
-//       {
-//         date: { type: Date, default: Date.now },
-//         remark: String,
-//         status: String,
-//       },
-//     ],
-//   },
-//   { timestamps: true }
-// );
-
-// // 🔥 PERFORMANCE OPTIMIZATION (INDEXES) 🔥
-// LeadSchema.index({ createdAt: -1 }); // Sorting ke liye
-// LeadSchema.index({ assignedTo: 1 }); // Counselor wise filter ke liye
-// LeadSchema.index({ status: 1 });     // Status filter ke liye
-// LeadSchema.index({ phone: 1 });      // Search ke liye (optional)
-// LeadSchema.index({ state: 1 });      // Module 5: state-wise assignment lookups
-// LeadSchema.index({ city: 1 });       // Module 5: city-wise assignment lookups
-
-// export default mongoose.model("Lead", LeadSchema);
-
-
 import mongoose from "mongoose";
 
 const LeadSchema = new mongoose.Schema(
@@ -94,6 +21,31 @@ const LeadSchema = new mongoose.Schema(
       enum: ["Website Inquiry", "Website Registration", "Manual Upload", "Imported Lead", "Referral", "Campaign", "Other"],
       default: "Manual Upload",
     },
+    // Coupon the student applied on the website (same snapshot as on the student).
+    coupon: {
+      code: { type: String, trim: true, uppercase: true, maxlength: 30 },
+      couponId: { type: mongoose.Schema.Types.ObjectId, ref: "Coupon" },
+      label: { type: String, trim: true, maxlength: 60 }, // "20% off (up to ₹5,000)" / "₹4,000 off"
+      discountType: { type: String, enum: ["percentage", "flat"] },
+      discountValue: { type: Number },
+      maxDiscountAmount: { type: Number },
+      course: { type: String, trim: true, maxlength: 200 },
+      university: { type: String, trim: true, maxlength: 200 },
+      universityId: { type: mongoose.Schema.Types.ObjectId, ref: "University" },
+      validUntil: { type: Date },
+      appliedAt: { type: Date },
+    },
+    // Page / campaign the lead came from (website sign-ups and enquiries).
+    sourceDetails: {
+    page: { type: String, trim: true, maxlength: 300 },        // page the form was submitted on, e.g. /course/online-mba
+    pageTitle: { type: String, trim: true, maxlength: 200 },
+    landingPage: { type: String, trim: true, maxlength: 300 }, // first page of that visit
+    referrer: { type: String, trim: true, maxlength: 300 },    // site they came from (google.com, instagram…)
+    utmSource: { type: String, trim: true, maxlength: 100 },
+    utmMedium: { type: String, trim: true, maxlength: 100 },
+    utmCampaign: { type: String, trim: true, maxlength: 150 },
+    device: { type: String, enum: ["mobile", "tablet", "desktop", ""], default: "" },
+  },
     assignedAt: { type: Date },
     firstResponseAt: { type: Date },
     lastFollowUpAt: { type: Date },

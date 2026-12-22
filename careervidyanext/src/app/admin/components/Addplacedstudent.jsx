@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
-import api from "@/utlis/api";
+import { ourStudentService } from "@/services";
+import { getErrorMessage } from "@/lib/api";
 
 export default function AddStudent({ onStudentAdded }) {
   const [formData, setFormData] = useState({
@@ -33,16 +34,14 @@ export default function AddStudent({ onStudentAdded }) {
       if (formData.image) data.append("image", formData.image);
       if (formData.companyLogo) data.append("companyLogo", formData.companyLogo);
 
-      const res = await api.post("/api/v1/ourstudent", data, {
-        headers: { "Content-Type": "multipart/form-data" },
-      });
+      const res = await ourStudentService.create(data);
 
-      if (res.data.success) {
-        onStudentAdded(res.data.data);
+      if (res.success) {
+        onStudentAdded(res.data);
         setFormData({ name: "", company: "", image: null, companyLogo: null });
       }
     } catch (err) {
-      setError(err.response?.data?.msg || "Failed to add student");
+      setError(getErrorMessage(err, "Failed to add student"));
     } finally {
       setLoading(false);
     }

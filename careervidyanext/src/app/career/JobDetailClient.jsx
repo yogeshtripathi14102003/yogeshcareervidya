@@ -69,7 +69,7 @@ export default function JobDetailClient({ job }) {
               </div>
 
               {/* Apply Button */}
-              <Link href="/applynow">
+              <Link href="/apply-now">
                 <button className="bg-[#2B6CB0] hover:bg-[#1E4E8C] text-white px-6 py-3 rounded-lg text-sm md:text-base font-medium shadow">
                   Apply for this Job
                 </button>

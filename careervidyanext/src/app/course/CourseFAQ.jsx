@@ -51,8 +51,6 @@ export default function CourseFAQ({ faqs, courseTitle }) {
               style={{ color: "var(--cv-primary)" }}
             >
               {/* Uncomment agar chahiye */}
-              {/* <span style={{ color: "var(--cv-accent)" }}>Let's clear up</span>{" "}
-              <span style={{ color: "var(--cv-primary)" }}>some doubts</span> */}
             </h2>
           </header>
 

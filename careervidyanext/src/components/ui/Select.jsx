@@ -6,7 +6,7 @@ export default function Select({ label, error, options = [], placeholder, classN
       {label && <label className="block mb-1 text-sm font-medium text-slate-700">{label}</label>}
       <select
         className={`w-full border rounded-lg text-sm py-2 px-3 outline-none transition-colors bg-white
-          ${error ? "border-red-400" : "border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"}
+          ${error ? "border-red-400" : "border-slate-300 focus:border-primary focus:ring-2 focus:ring-primary-light"}
           ${className}`}
         {...props}
       >
