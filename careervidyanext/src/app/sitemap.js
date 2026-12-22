@@ -52,11 +52,26 @@ export default async function sitemap() {
     priority: path === "/" ? 1 : 0.7,
   }));
 
-  const [courses, universities, blogs] = await Promise.all([
+  const [courses, universities, blogs, specializations, domains] = await Promise.all([
     fetchAllPages(ENDPOINTS.course.root, { itemsKey: "courses", totalPagesKey: "totalPages" }),
     fetchAll(ENDPOINTS.university.root),
     fetchAll(ENDPOINTS.blog.root),
+    fetchAll(ENDPOINTS.catalog.specializationPaths), // [{ course, slug, updatedAt }]
+    fetchAll(ENDPOINTS.catalog.domains),
   ]);
+
+  // Connected catalog pages: one per specialization, one per domain.
+  const specializationRoutes = specializations
+    .filter((p) => p?.course && p?.slug)
+    .map((p) => ({
+      url: `${SITE_URL}/course/${p.course}/${p.slug}`,
+      lastModified: p.updatedAt ? new Date(p.updatedAt) : new Date(),
+      changeFrequency: "weekly",
+      priority: 0.7,
+    }));
+  const domainRoutes = domains
+    .filter((d) => d?.slug && d.courseCount > 0)
+    .map((d) => ({ url: `${SITE_URL}/explore/${d.slug}`, lastModified: new Date(), changeFrequency: "weekly", priority: 0.75 }));
 
   const courseRoutes = courses
     .filter((c) => c?.slug)
@@ -85,5 +100,5 @@ export default async function sitemap() {
       priority: 0.6,
     }));
 
-  return [...staticRoutes, ...courseRoutes, ...universityRoutes, ...blogRoutes];
+  return [...staticRoutes, ...domainRoutes, ...courseRoutes, ...specializationRoutes, ...universityRoutes, ...blogRoutes];
 }

@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { SeoSchema, pageFields } from "../Catalog/sections.js";
 
 // =====================================================
 // SUB-SCHEMAS (Chhote-chhote structures)
@@ -285,6 +286,11 @@ const CourseSchema = new mongoose.Schema(
     // jo admin ne is course ke liye select ki hain.
     // =====================================================
     universities: { type: [CourseUniversitySchema], default: [] },
+
+    // ---------- CATALOG LINKS + PAGE BUILDER ----------
+    domain: { type: mongoose.Schema.Types.ObjectId, ref: "Domain", default: null, index: true },
+    seo: { type: SeoSchema, default: () => ({}) },
+    ...pageFields,
 
     // ---------- STATUS ----------
     status: {

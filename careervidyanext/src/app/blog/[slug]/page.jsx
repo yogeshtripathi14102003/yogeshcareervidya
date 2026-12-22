@@ -3,6 +3,12 @@ import { notFound } from "next/navigation";
 import { serverFetch } from "@/lib/api/serverFetch.js";
 import BlogDetailView from "@/features/blog/components/BlogDetailView.jsx";
 import { ENDPOINTS } from "@/lib/api/endpoints.js";
+import BlogCatalogLinks from "@/features/catalog/components/BlogCatalogLinks.jsx";
+
+async function getBlogLinks(slug) {
+  const { ok, data } = await serverFetch(ENDPOINTS.catalog.blogLinks(slug), { next: { revalidate: 300 } }).catch(() => ({ ok: false }));
+  return ok ? data?.data || null : null;
+}
 
 async function getBlogData(slug) {
   const { ok, data } = await serverFetch(ENDPOINTS.blog.bySlug(slug), {
@@ -88,7 +94,7 @@ export async function generateMetadata({ params }) {
 
 export default async function BlogDetailPage({ params }) {
   const { slug } = await params;
-  const blog = await getBlogData(slug);
+  const [blog, links] = await Promise.all([getBlogData(slug), getBlogLinks(slug)]);
 
   if (!blog) return notFound();
 
@@ -136,7 +142,7 @@ export default async function BlogDetailPage({ params }) {
       {faqSchema && (
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }} />
       )}
-      <BlogDetailView slug={slug} initialBlog={blog} />
+      <BlogDetailView slug={slug} initialBlog={blog} catalogLinks={<BlogCatalogLinks links={links} />} />
     </>
   );
 }

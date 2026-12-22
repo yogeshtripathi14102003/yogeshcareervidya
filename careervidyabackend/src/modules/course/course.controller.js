@@ -3,6 +3,7 @@ import University from "../../../models/Admin/University.js";   // ✅ NEW IMPOR
 import cloudinary from "../../../config/cloudinary.js";
 import slugify from "slugify";
 import buildUniversitySnapshots from "../../../utilities/buildUniversitySnapshots.js";
+import { afterCourseSaved, onCourseDeleted, safeSync, syncFromCourseUniversities } from "../catalog/catalog.sync.js";
 
 const parseArrayField = (data) => {
   if (!data) return [];
@@ -133,7 +134,9 @@ export const updateCourseUniversities = async (req, res) => {
         .json({ success: false, message: "Course not found" });
     }
 
-    return res.status(200).json({ success: true, data: course });
+    // Offerings become the source of truth; the snapshot above is rebuilt from them.
+    await safeSync("course universities", () => syncFromCourseUniversities(course._id, snapshots));
+    return res.status(200).json({ success: true, data: await Course.findById(course._id).lean() });
   } catch (error) {
     console.error("updateCourseUniversities error:", error);
     return res
@@ -270,6 +273,9 @@ export const createCourse = async (req, res) => {
     });
 
     await newCourse.save();
+    await safeSync("course create", () =>
+      afterCourseSaved(newCourse._id, { universities: universities !== undefined ? parsedUniversities : undefined, specializationNames: newCourse.specializations })
+    );
     res.status(201).json({
       success: true,
       message: "Course created successfully",
@@ -510,6 +516,9 @@ export const updateCourse = async (req, res) => {
       { $set: data },
       { new: true, runValidators: true }
     );
+    await safeSync("course update", () =>
+      afterCourseSaved(id, { universities: data.universities, specializationNames: updated?.specializations })
+    );
     res.status(200).json({ success: true, course: updated });
   } catch (error) {
     console.error("Update Error:", error);
@@ -561,6 +570,7 @@ export const deleteCourse = async (req, res) => {
 
     await Promise.allSettled(deletePromises);
     await course.deleteOne();
+    await safeSync("course delete", () => onCourseDeleted(id));
     res.status(200).json({
       success: true,
       message: "Course and all associated images deleted",

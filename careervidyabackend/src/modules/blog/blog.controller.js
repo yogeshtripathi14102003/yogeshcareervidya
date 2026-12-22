@@ -274,7 +274,7 @@ export const updateBlog = async (req, res) => {
 
 // List-view only needs these fields, not the full rich-text content array —
 // keeps the /blog payload light regardless of how long individual posts are.
-const LIST_FIELDS = "title slug image author category createdAt updatedAt reads is_verified";
+const LIST_FIELDS = "title slug image author category createdAt updatedAt reads is_verified related tags";
 
 export const getAllBlogs = async (req, res) => {
 

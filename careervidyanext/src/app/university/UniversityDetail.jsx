@@ -37,6 +37,13 @@ import { cleanHtml } from "@/lib/cleanHtml.js";
 import { assetUrl } from "@/lib/api/assets.js";
 import { useApplyAction, useAuthDialog } from "@/features/auth";
 import UniversityCoupons from "./UniversityCoupons.jsx";
+import Link from "next/link";
+import RelatedBlogs from "@/features/catalog/components/RelatedBlogs.jsx";
+import { CompareButton } from "@/features/catalog/components/Cards.jsx";
+import CompareTray from "@/features/catalog/components/CompareTray.jsx";
+import { Section } from "@/features/catalog/components/sections/SectionRenderer.jsx";
+import { hiddenBlocks, slotSections } from "@/features/catalog/blocks.js";
+import { feeLabel } from "@/features/catalog/format.js";
 
 const SITE_URL = "https://careervidya.in";
 
@@ -59,8 +66,15 @@ const extractNumericPrice = (feesString) => {
 const TABS_HEIGHT = 60;
 const SCROLL_OFFSET = TABS_HEIGHT + 20;
 
-export default function UniversityDetail({ initialData }) {
+export default function UniversityDetail({ initialData, graph }) {
   const [data] = useState(initialData);
+  // Admin page builder: hidden blocks + custom sections placed after a block.
+  const hidden = hiddenBlocks(data?.layout);
+  const slots = slotSections(data?.sections || [], data?.layout || [], "faq");
+  const slot = (key) => (slots[key]?.length ? slots[key].map((sec) => <Section key={sec.id} section={sec} />) : null);
+  // Course name → its catalog entry (course page link, fees, specialization pages).
+  const linked = new Map((graph?.courses || []).map((c) => [String(c._id), c]));
+  const linkedOf = (course) => (course?.courseId && linked.get(String(course.courseId))) || null;
   const [popupOpen, setPopupOpen] = useState(false);
   const [popupType, setPopupType] = useState("apply");
   const [activeTab, setActiveTab] = useState("Overview");
@@ -627,6 +641,7 @@ export default function UniversityDetail({ initialData }) {
         <main className="w-full max-w-[1800px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 lg:py-12 space-y-8 sm:space-y-10 lg:space-y-12 overflow-x-hidden">
           {/* 1. OVERVIEW */}
           <section
+            hidden={hidden.has("overview") || undefined}
             id="overview"
             ref={overviewRef}
             style={{ scrollMarginTop: `${SCROLL_OFFSET}px` }}
@@ -653,18 +668,22 @@ export default function UniversityDetail({ initialData }) {
               />
             </div>
           </section>
+          {slot("overview")}
 
           {/* 2. CERTIFICATE */}
           <section
+            hidden={hidden.has("certificate") || undefined}
             id="certificate"
             ref={certificateRef}
             style={{ scrollMarginTop: `${SCROLL_OFFSET}px` }}
           >
             <UniversityCertificate data={data} />
           </section>
+          {slot("certificate")}
 
           {/* 3. COURSES */}
           <section
+            hidden={hidden.has("courses") || undefined}
             id="courses"
             ref={coursesRef}
             className="shadow-lg rounded-2xl overflow-hidden"
@@ -709,11 +728,27 @@ export default function UniversityDetail({ initialData }) {
                       }
                     >
                       <div className="p-4 sm:p-5 flex items-center justify-between gap-3 sm:gap-4 flex-wrap sm:flex-nowrap">
-                        <span
-                          className="font-bold flex-1 text-sm sm:text-base break-words min-w-0"
-                          style={{ color: "var(--cv-primary)" }}
-                        >
-                          {course.name}
+                        <span className="flex-1 min-w-0">
+                          {linkedOf(course) ? (
+                            <Link href={`/course/${linkedOf(course).slug}`} className="font-bold text-sm sm:text-base break-words hover:underline" style={{ color: "var(--cv-primary)" }}>
+                              {course.name}
+                            </Link>
+                          ) : (
+                            <span className="font-bold text-sm sm:text-base break-words" style={{ color: "var(--cv-primary)" }}>{course.name}</span>
+                          )}
+                          {linkedOf(course) && (feeLabel(linkedOf(course).fees) || linkedOf(course).duration) && (
+                            <span className="mt-0.5 block text-xs text-slate-500">
+                              {[feeLabel(linkedOf(course).fees), linkedOf(course).duration].filter(Boolean).join(" · ")}
+                            </span>
+                          )}
+                          {linkedOf(course)?.specializations?.length > 0 && (
+                            <span className="mt-1.5 flex flex-wrap gap-1">
+                              {linkedOf(course).specializations.slice(0, 6).map((sp) => (
+                                <Link key={sp.slug} href={sp.url} className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] text-slate-700 hover:bg-[var(--cv-primary)]/10 hover:text-[var(--cv-primary)]">{sp.name}</Link>
+                              ))}
+                              {linkedOf(course).specializations.length > 6 && <span className="px-1 text-[11px] text-slate-400">+{linkedOf(course).specializations.length - 6}</span>}
+                            </span>
+                          )}
                         </span>
                         <GuestOnly>
                         <button
@@ -752,98 +787,146 @@ export default function UniversityDetail({ initialData }) {
               )}
             </div>
           </section>
+          {slot("courses")}
 
           {/* 4-14 Sections */}
           <section
+            hidden={hidden.has("key-highlight") || undefined}
             id="key-highlight"
             ref={highlightRef}
             style={{ scrollMarginTop: `${SCROLL_OFFSET}px` }}
           >
             <UniversityHighlights data={data} />
           </section>
+          {slot("key-highlight")}
 
           <section
+            hidden={hidden.has("career-benefits") || undefined}
             id="career-benefits"
             ref={careerBenefitsRef}
             style={{ scrollMarginTop: `${SCROLL_OFFSET}px` }}
           >
             <CareerVidyaBenefits data={data} />
           </section>
+          {slot("career-benefits")}
 
           <section
+            hidden={hidden.has("approval") || undefined}
             id="approval"
             ref={approvalRef}
             style={{ scrollMarginTop: `${SCROLL_OFFSET}px` }}
           >
             <Approvel data={data} />
           </section>
+          {slot("approval")}
 
           <section
+            hidden={hidden.has("fee-structure") || undefined}
             id="fee-structure"
             ref={feesRef}
             style={{ scrollMarginTop: `${SCROLL_OFFSET}px` }}
           >
             <FeesStructureSection data={data} />
           </section>
+          {slot("fee-structure")}
 
-          <UniversityCoupons universityId={data?._id} universityName={data?.name} slug={data?.slug} />
+          {!hidden.has("coupons") && <UniversityCoupons universityId={data?._id} universityName={data?.name} slug={data?.slug} />}
+          {slot("coupons")}
 
           <section
+            hidden={hidden.has("emi-options") || undefined}
             id="emi-options"
             ref={emiRef}
             style={{ scrollMarginTop: `${SCROLL_OFFSET}px` }}
           >
             <EmiOptions data={data} />
           </section>
+          {slot("emi-options")}
 
           <section
+            hidden={hidden.has("eligibility") || undefined}
             id="eligibility"
             ref={eligibilityRef}
             style={{ scrollMarginTop: `${SCROLL_OFFSET}px` }}
           >
             <Eligibility slug={data.slug} data={data} />
           </section>
+          {slot("eligibility")}
 
           <section
+            hidden={hidden.has("lms") || undefined}
             id="lms"
             ref={lmsRef}
             style={{ scrollMarginTop: `${SCROLL_OFFSET}px` }}
           >
             <LmsSection data={data} />
           </section>
+          {slot("lms")}
 
           <section
+            hidden={hidden.has("exam-pattern") || undefined}
             id="exam-pattern"
             ref={examPatternRef}
             style={{ scrollMarginTop: `${SCROLL_OFFSET}px` }}
           >
             <ExamPatternSection data={data} />
           </section>
+          {slot("exam-pattern")}
 
           <section
+            hidden={hidden.has("admission-process") || undefined}
             id="admission-process"
             ref={admissionRef}
             style={{ scrollMarginTop: `${SCROLL_OFFSET}px` }}
           >
             <AdmissionProcess data={data} />
           </section>
+          {slot("admission-process")}
 
           <section
+            hidden={hidden.has("placement") || undefined}
             id="placement"
             ref={factsRef}
             style={{ scrollMarginTop: `${SCROLL_OFFSET}px` }}
           >
             <FactsSection data={data} />
           </section>
+          {slot("placement")}
 
           <section
+            hidden={hidden.has("faq") || undefined}
             id="faq"
             ref={faqRef}
             style={{ scrollMarginTop: `${SCROLL_OFFSET}px` }}
           >
             <FaqSection data={data} />
           </section>
+          {slot("faq")}
+          {slot("end")}
         </main>
+
+        {!hidden.has("blogs") && <RelatedBlogs blogs={graph?.blogs} title={`Articles about ${data?.name}`} />}
+        {slot("blogs")}
+        {!hidden.has("similar") && graph?.similarUniversities?.length > 0 && (
+          <section aria-labelledby="similar-unis" className="mx-auto my-8 w-full max-w-[1400px] px-5 lg:w-[90%]">
+            <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
+              <h2 id="similar-unis" className="text-xl font-bold text-slate-900">Universities similar to {data?.name}</h2>
+              <CompareButton university={{ _id: data?._id, name: data?.name, slug: data?.slug, image: data?.universityImage }} />
+            </div>
+            <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {graph.similarUniversities.map((u) => (
+                <li key={u.slug} className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-3">
+                  <Link href={`/university/${u.slug}`} className="min-w-0 text-sm font-semibold text-slate-900 hover:text-[var(--cv-primary)]">
+                    <span className="line-clamp-2">{u.name}</span>
+                    {u.approvals?.length > 0 && <span className="block truncate text-xs font-normal text-slate-500">{u.approvals.join(", ")}</span>}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        {slot("similar")}
+        <CompareTray />
 
         <Requesttocallbackhome />
 

@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import slugify from "slugify";
+import { SeoSchema, pageFields } from "../Catalog/sections.js";
 
 // --- Sub-Schemas ---
 
@@ -166,6 +167,15 @@ const UniversitySchema = new mongoose.Schema(
     emiOptions: { type: EmiOptionSchema, default: () => ({}) },
 
     courses: { type: [CourseSchema], default: [] },
+
+    /* ========= CATALOG + PAGE BUILDER ========= */
+    rating: { type: Number, default: 0, min: 0, max: 5 },
+    reviewsCount: { type: Number, default: 0 },
+    establishedYear: { type: Number, default: null },
+    location: { city: { type: String, default: "" }, state: { type: String, default: "" } },
+    status: { type: String, enum: ["draft", "published"], default: "published" },
+    seo: { type: SeoSchema, default: () => ({}) },
+    ...pageFields,
   },
   { timestamps: true }
 );

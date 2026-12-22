@@ -12,6 +12,38 @@ const V1 = "/api/v1";
 const enc = encodeURIComponent;
 
 export const ENDPOINTS = Object.freeze({
+  // Connected catalog — backend src/modules/catalog. Search, filters, compare and the
+  // data that links courses ↔ universities ↔ specializations ↔ blogs ↔ coupons.
+  catalog: {
+    search: `${V1}/catalog/search`,
+    suggest: `${V1}/catalog/suggest`,
+    domains: `${V1}/catalog/domains`,
+    courses: `${V1}/catalog/courses`,
+    universities: `${V1}/catalog/universities`,
+    specializations: `${V1}/catalog/specializations`,
+    specializationPaths: `${V1}/catalog/specializations/paths`,
+    courseGraph: (slug) => `${V1}/catalog/courses/${enc(slug)}/graph`,
+    specialization: (course, slug) => `${V1}/catalog/courses/${enc(course)}/specializations/${enc(slug)}`,
+    universityGraph: (slug) => `${V1}/catalog/universities/${enc(slug)}/graph`,
+    compare: `${V1}/catalog/compare`,
+    blogLinks: (slug) => `${V1}/catalog/blogs/${enc(slug)}/links`,
+    admin: {
+      report: `${V1}/catalog/admin/report`,
+      pickers: `${V1}/catalog/admin/pickers`,
+      domains: `${V1}/catalog/admin/domains`,
+      domain: (id) => `${V1}/catalog/admin/domains/${id}`,
+      specializations: `${V1}/catalog/admin/specializations`,
+      specialization: (id) => `${V1}/catalog/admin/specializations/${id}`,
+      offerings: `${V1}/catalog/admin/offerings`,
+      offering: (id) => `${V1}/catalog/admin/offerings/${id}`,
+      page: (kind, id) => `${V1}/catalog/admin/pages/${kind}/${id}`,
+      blogLinks: (id) => `${V1}/catalog/admin/blogs/${id}/links`,
+      resyncUniversity: (id) => `${V1}/catalog/admin/sync/university/${id}`,
+      uploadImage: `${V1}/catalog/admin/upload-image`,
+      courseDomain: (id) => `${V1}/catalog/admin/courses/${id}/domain`,
+    },
+  },
+
   auth: {
     sendOtp: `${V1}/send-otp`,
     verifyOtp: `${V1}/verify-otp`,

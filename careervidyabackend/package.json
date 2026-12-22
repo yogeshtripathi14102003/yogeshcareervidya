@@ -11,7 +11,8 @@
     "smoke": "node scripts/smoke.mjs",
     "make:module": "node scripts/make-module.mjs",
     "test": "npm run check && npm run smoke",
-    "db:copy-live-to-local": "node scripts/db-copy.mjs --from .env --to .env.local"
+    "db:copy-live-to-local": "node scripts/db-copy.mjs --from .env --to .env.local",
+    "catalog:migrate": "node scripts/catalog-migrate.mjs"
   },
   "keywords": [],
   "author": "",

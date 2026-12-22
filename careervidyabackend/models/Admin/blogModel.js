@@ -159,6 +159,19 @@ const blogSchema = new mongoose.Schema(
     },
   ],
 
+  /* ================= CATALOG LINKS ================= */
+  // Which courses / universities / specializations / domains this post is about:
+  // those pages list it under "Related articles", and the post links back to them.
+
+  related: {
+    courses: [{ type: mongoose.Schema.Types.ObjectId, ref: "Course" }],
+    universities: [{ type: mongoose.Schema.Types.ObjectId, ref: "University" }],
+    specializations: [{ type: mongoose.Schema.Types.ObjectId, ref: "Specialization" }],
+    domains: [{ type: mongoose.Schema.Types.ObjectId, ref: "Domain" }],
+  },
+
+  tags: { type: [String], default: [] },
+
   /* ================= SEO ================= */
 
   seo: {
@@ -192,4 +205,8 @@ next();
 
 });
 
-export default mongoose.model("Blog", blogSchema);
+blogSchema.index({ "related.courses": 1 });
+blogSchema.index({ "related.universities": 1 });
+blogSchema.index({ "related.specializations": 1 });
+
+export default mongoose.models.Blog || mongoose.model("Blog", blogSchema);

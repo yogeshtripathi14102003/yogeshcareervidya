@@ -1,4 +1,5 @@
 import University from '../../../models/Admin/University.js';
+import { onUniversityDeleted, safeSync, syncFromUniversity } from '../catalog/catalog.sync.js';
 import { v2 as cloudinary } from 'cloudinary';
 import slugify from 'slugify';
 import dotenv from 'dotenv';
@@ -313,7 +314,9 @@ export const createUniversity = async (req, res) => {
         const files = getFlattenedFiles(req.files);
         const data = await handleUniversityData(req.body, files);
         const uni = await University.create(data);
-        res.status(201).json({ success: true, data: uni });
+        // Its course list → offerings, so course pages list this university automatically.
+        const links = await safeSync("university create", () => syncFromUniversity(uni._id));
+        res.status(201).json({ success: true, data: await University.findById(uni._id).lean(), links });
     } catch (err) {
         console.error("createUniversity error:", err);
         res.status(500).json({ success: false, error: err.message });
@@ -326,8 +329,9 @@ export const updateUniversity = async (req, res) => {
         if (!existingUni) return res.status(404).json({ success: false, message: "Not found" });
         const files = getFlattenedFiles(req.files);
         const updatedData = await handleUniversityData(req.body, files, existingUni);
-        const saved = await University.findByIdAndUpdate(req.params.id, updatedData, { new: true });
-        res.json({ success: true, data: saved });
+        await University.findByIdAndUpdate(req.params.id, updatedData, { new: true });
+        const links = await safeSync("university update", () => syncFromUniversity(req.params.id));
+        res.json({ success: true, data: await University.findById(req.params.id).lean(), links });
     } catch (err) {
         console.error("updateUniversity error:", err);
         res.status(500).json({ success: false, error: err.message });
@@ -380,6 +384,7 @@ export const getUniversityBySlug = async (req, res) => {
 export const deleteUniversity = async (req, res) => {
     try {
         await University.findByIdAndDelete(req.params.id);
+        await safeSync("university delete", () => onUniversityDeleted(req.params.id));
         res.json({ success: true, message: "Deleted successfully" });
     } catch (err) {
         res.status(500).json({ success: false, error: err.message });

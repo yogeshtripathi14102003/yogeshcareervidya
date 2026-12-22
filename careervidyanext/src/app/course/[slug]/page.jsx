@@ -21,6 +21,12 @@ async function getCourseData(slug) {
   return data?.course || null;
 }
 
+/** Everything linked to the course: specializations (with their pages), universities, coupons, articles. */
+async function getCourseGraph(slug) {
+  const { ok, data } = await serverFetch(ENDPOINTS.catalog.courseGraph(slug), { next: { revalidate: 300 } }).catch(() => ({ ok: false }));
+  return ok ? data?.data || null : null;
+}
+
 /* =========================================================
    GENERATE STATIC PARAMS
    ---------------------------------------------------------
@@ -71,11 +77,11 @@ export async function generateMetadata({ params }) {
 export default async function Page({ params }) {
   const { slug } = await params;
 
-  const course = await getCourseData(slug);
+  const [course, graph] = await Promise.all([getCourseData(slug), getCourseGraph(slug)]);
 
   if (!course) {
     notFound();
   }
 
-  return <CourseDetailClient course={course} />;
+  return <CourseDetailClient course={course} graph={graph} />;
 }

@@ -13,7 +13,7 @@ export {
   ourStudentService,
   enquiryService,
 } from "./content.service.js";
-export { courseService, universityService, blogService, couponService, reviewService } from "./catalog.service.js";
+export { catalogService, courseService, universityService, blogService, couponService, reviewService } from "./catalog.service.js";
 export { slotService } from "./slot.service.js";
 export { leadService } from "./lead.service.js";
 export { counsellorService } from "./counsellor.service.js";

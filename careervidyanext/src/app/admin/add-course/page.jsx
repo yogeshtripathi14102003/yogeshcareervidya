@@ -1,4 +1,5 @@
 "use client";
+import FormSectionNav from "@/components/dashboard/FormSectionNav.jsx";
 
 import { useState, useEffect } from "react";
 import api from "@/lib/api";
@@ -586,6 +587,7 @@ export default function CoursesPage() {
         🎓 Course Management
       </h1>
 
+      <FormSectionNav>
       <form
         onSubmit={handleSubmit}
         encType="multipart/form-data"
@@ -1391,6 +1393,7 @@ export default function CoursesPage() {
           {loading ? "Saving..." : "Create Course"}
         </button>
       </form>
+      </FormSectionNav>
 
       {/* ========== EXISTING COURSES ========== */}
       <h2 className="text-xl font-semibold text-gray-800 mt-10 mb-4">

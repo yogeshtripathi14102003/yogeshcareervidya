@@ -26,6 +26,7 @@ import ticket from "./ticket/index.js";
 import admissionFee from "./admissionFee/index.js";
 import location from "./location/index.js";
 import compare from "./compare/index.js";
+import catalog from "./catalog/index.js";
 import visitor from "./visitor/index.js";
 import securityConfig from "./securityConfig/index.js";
 import employee from "./employee/index.js";
@@ -47,7 +48,7 @@ import lead from "./lead/index.js";
 
 export const MODULES = [
   health, otp, callback, video, offer, notification, contact, banner, ourstudent, slot, coupon, qa,
-  job, application, ticket, admissionFee, location, compare, visitor, securityConfig, employee, report,
+  job, application, ticket, admissionFee, location, compare, catalog, visitor, securityConfig, employee, report,
   // historical mount order (shared /api/v1 prefix)
   auth, team, analytics, leadAdmission, newsletter, course, university, review, blog,
   admission, specialization, counselor, manageTeam,

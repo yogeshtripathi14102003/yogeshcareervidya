@@ -31,6 +31,7 @@ export const ADMIN_NAV = [
     label: "Courses & Content",
     icon: GraduationCap,
     children: [
+      { href: "/admin/catalog", label: "Catalog & Page Design", icon: Compass, perm: "catalog" },
       { href: "/admin/add-course", label: "Add Online Courses", icon: BookOpen, perm: "add online courses" },
       { href: "/admin/edit-course", label: "Edit Online Course", icon: BookOpen, perm: "edit online course" },
       { href: "/admin/add-university", label: "Add Universities", icon: GraduationCap, perm: "add universities" },

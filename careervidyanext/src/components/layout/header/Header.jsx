@@ -16,6 +16,7 @@ import UserMenu from "./UserMenu.jsx";
 import MobileSidebar from "./MobileSidebar.jsx";
 import { useT } from "@/context/PreferencesContext.jsx";
 import { useAuthDialog } from "@/features/auth";
+import SearchBar from "@/features/catalog/components/SearchBar.jsx";
 import "@/app/layout/headr.css";
 
 export default function Header() {
@@ -49,16 +50,15 @@ export default function Header() {
           <MegaMenu />
 
           <div className="right-actions desktop-only">
-            <Link href="/search" className="search-link" aria-label={t("Search courses and universities")}>
-              <div className="main-search-bar">
-                <input type="text" placeholder={t("Explore Courses")} className="main-search-input" readOnly tabIndex={-1} />
-                <div className="search-icon-btn"><Search size={16} color="white" /></div>
-              </div>
-            </Link>
+            {/* Live search: courses, universities, specializations, articles, domains */}
+            <SearchBar variant="header" placeholder={t("Explore Courses")} />
             <UserMenu onLogin={openLogin} />
           </div>
 
           <div className="mobile-actions mobile-only">
+            <Link href="/search" className="rounded-full p-2 text-[var(--cv-primary)]" aria-label={t("Search courses and universities")}>
+              <Search size={22} />
+            </Link>
             {user ? (
               <Link href={dashboardPath} className="mobile-user-name">{t("Hi, {name}", { name: user.name || "User" })}</Link>
             ) : (

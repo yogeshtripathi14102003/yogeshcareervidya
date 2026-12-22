@@ -128,6 +128,7 @@ const RichTextContent = ({
 export default function BlogDetailView({
   slug,
   initialBlog,
+  catalogLinks, // related courses / universities (catalog), shown above the footer
 }) {
   const { data } = useBlogDetail(slug, {
     success: true,
@@ -1160,6 +1161,7 @@ export default function BlogDetailView({
         </div>
       </div>
 
+      {catalogLinks}
       <Footer />
     </>
   );

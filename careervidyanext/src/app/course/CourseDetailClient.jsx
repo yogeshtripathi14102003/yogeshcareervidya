@@ -11,7 +11,6 @@ import { startCourseView, endCourseView } from "@/lib/analytics.js";
 import Detailsignup from "@/app/course/Detailsignup.jsx";
 import Getintuch from "@/app/components/getintuch.jsx";
 import Offerdcourse from "@/app/course/Offerdcourse.jsx";
-import UniversityCards from "@/app/course/UniversityCards.jsx";
 import OnlineCourseEligibility from "@/app/course/OnlineCourseEligibility.jsx";
 import FeeStructure from "@/app/course/FeeStructure.jsx";
 import CourseWorthIt from "@/app/course/CourseWorthIt.jsx";
@@ -30,6 +29,13 @@ import PlacementSupport from "@/app/course/PlacementSupport.jsx";
 import CourseStickyNav from "@/app/course/CourseStickyNav.jsx";
 import Breadcrumbs from "@/components/seo/Breadcrumbs.jsx";
 import { absoluteUrl } from "@/lib/seo";
+import Link from "next/link";
+import UniversityFinder from "@/features/catalog/components/UniversityFinder.jsx";
+import CouponStrip from "@/features/catalog/components/CouponStrip.jsx";
+import RelatedBlogs from "@/features/catalog/components/RelatedBlogs.jsx";
+import { CourseCard } from "@/features/catalog/components/Cards.jsx";
+import { Section } from "@/features/catalog/components/sections/SectionRenderer.jsx";
+import { hiddenBlocks, slotSections } from "@/features/catalog/blocks.js";
 
 // ============================================================
 // HELPERS
@@ -220,7 +226,12 @@ function buildCourseJsonLd(course, faqs) {
 // MAIN
 // ============================================================
 
-export default function CourseDetailClient({ course }) {
+export default function CourseDetailClient({ course, graph }) {
+  // Admin page builder: hidden built-in blocks + custom sections placed between them.
+  const hidden = hiddenBlocks(course?.layout);
+  const slots = slotSections(course?.sections || [], course?.layout || [], "faq");
+  // Specialization name → its own page (from the connected catalog).
+  const specUrl = new Map((graph?.specializations || []).map((s) => [String(s.name).trim().toLowerCase(), s.url]));
   // ==========================================================
   // STATE
   // ==========================================================
@@ -305,7 +316,7 @@ export default function CourseDetailClient({ course }) {
   const navSections = [
     { id: "overview", label: "Overview", show: normalizedOverview?.length > 0 },
     { id: "why-choose", label: "Why Choose", show: normalizedWhyChooseUs?.length > 0 },
-    { id: "universities", label: "Universities", show: course?.universities?.length > 0 },
+    { id: "universities", label: "Universities", show: (graph?.universities?.length || course?.universities?.length) > 0 },
     { id: "admission", label: "Admission", show: course?.admissionProcess?.length > 0 },
     { id: "syllabus", label: "Syllabus", show: course?.syllabus?.length > 0 },
     {
@@ -336,7 +347,8 @@ export default function CourseDetailClient({ course }) {
   // SHOW SECTION
   // ==========================================================
 
-  const showSection = (id) => activeTab === "all" || activeTab === id;
+  const showSection = (id) => !hidden.has(id) && (activeTab === "all" || activeTab === id);
+  const slot = (key) => (activeTab === "all" && slots[key]?.length ? slots[key].map((sec) => <Section key={sec.id} section={sec} />) : null);
 
   // ==========================================================
   // SHOW DETAILS SIGNUP
@@ -430,6 +442,7 @@ export default function CourseDetailClient({ course }) {
 
           {shouldShowDetailSignup && <Detailsignup />}
 
+          {slot("start")}
           {/* ==================================================
               1. OVERVIEW
               ================================================== */}
@@ -440,6 +453,7 @@ export default function CourseDetailClient({ course }) {
             </div>
           )}
 
+          {slot("overview")}
           {/* ==================================================
               2. WHY CHOOSE US
               ================================================== */}
@@ -531,15 +545,18 @@ export default function CourseDetailClient({ course }) {
   </section>
 )}
 
+          {slot("why-choose")}
           {/* ==================================================
               3. UNIVERSITIES
               ================================================== */}
 
-          {showSection("universities") && course?.universities?.length > 0 && (
-            <div id="universities">
-              <UniversityCards
-                universities={course.universities}
-                courseTitle={course?.name}
+          {showSection("universities") && (graph?.universities?.length || course?.universities?.length) > 0 && (
+            <div className="-mx-4 sm:-mx-6 lg:-mx-8">
+              <UniversityFinder
+                id="universities"
+                course={course?.slug}
+                title={`Universities offering ${course?.name}`}
+                subtitle="Compare fees, approvals and duration"
               />
             </div>
           )}
@@ -548,6 +565,7 @@ export default function CourseDetailClient({ course }) {
               SECOND DETAIL SIGNUP (REMOVED — was duplicate)
               ================================================== */}
 
+          {slot("universities")}
           {/* ==================================================
               5. KEY HIGHLIGHTS
               ================================================== */}
@@ -558,6 +576,7 @@ export default function CourseDetailClient({ course }) {
             </div>
           )}
 
+          {slot("key-highlights")}
           {/* ==================================================
               6. ADMISSION PROCESS
               ================================================== */}
@@ -571,6 +590,7 @@ export default function CourseDetailClient({ course }) {
             </div>
           )}
 
+          {slot("admission")}
           {/* ==================================================
               7. SYLLABUS
               ================================================== */}
@@ -762,6 +782,7 @@ export default function CourseDetailClient({ course }) {
     </div>
   </section>
 )}
+          {slot("syllabus")}
           {/* ==================================================
               8. SPECIALIZATIONS
               ================================================== */}
@@ -779,10 +800,14 @@ export default function CourseDetailClient({ course }) {
 
             {/* ✅ Max 4 columns */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
-              {course.specializations.map((sp, i) => (
-                <div
+              {course.specializations.map((sp, i) => {
+                const url = typeof sp === "string" ? specUrl.get(sp.trim().toLowerCase()) : null;
+                const Box = url ? Link : "div";
+                return (
+                <Box
                   key={i}
-                  className="flex items-center justify-between gap-3 bg-white p-4 rounded-xl shadow-sm border border-gray-200 hover:shadow-lg transition-all"
+                  {...(url && { href: url })}
+                  className="flex items-center justify-between gap-3 bg-white p-4 rounded-xl shadow-sm border border-gray-200 hover:shadow-lg hover:border-[#1E90FF] transition-all"
                 >
                   {/* Name — 2 lines tak */}
                   <p className="text-gray-900 font-bold text-sm md:text-base leading-snug break-words line-clamp-2 flex-1 min-w-0">
@@ -790,11 +815,12 @@ export default function CourseDetailClient({ course }) {
                   </p>
 
                   {/* Arrow — same row, right side */}
-                  <span className="flex-shrink-0 w-9 h-9 min-w-[36px] bg-[#1E90FF] text-white rounded-full flex justify-center items-center shadow-md">
+                  <span className="flex-shrink-0 w-9 h-9 min-w-[36px] bg-[#1E90FF] text-white rounded-full flex justify-center items-center shadow-md" aria-hidden="true">
                     →
                   </span>
-                </div>
-              ))}
+                </Box>
+                );
+              })}
             </div>
           </div>
         </section>
@@ -809,6 +835,7 @@ export default function CourseDetailClient({ course }) {
   </div>
 )}
 
+          {slot("specializations")}
           {/* ==================================================
               9. OFFERED COURSES
               ================================================== */}
@@ -822,17 +849,19 @@ export default function CourseDetailClient({ course }) {
             </div>
           )}
 
+          {slot("offered-courses")}
           {/* ==================================================
               10. CAREER VIDYA BENEFITS
               ================================================== */}
 
-          {activeTab === "all" && course?.Careervidyabenifit?.length > 0 && (
+          {activeTab === "all" && !hidden.has("benefits") && course?.Careervidyabenifit?.length > 0 && (
             <Careervidyabenifit
               courseBenifit={course.Careervidyabenifit}
               courseTitle={course?.name}
             />
           )}
 
+          {slot("benefits")}
           {/* ==================================================
               11. ONLINE ELIGIBILITY
               ================================================== */}
@@ -846,6 +875,7 @@ export default function CourseDetailClient({ course }) {
             </div>
           )}
 
+          {slot("eligibility")}
           {/* ==================================================
               12. FEE STRUCTURE
               ================================================== */}
@@ -866,6 +896,7 @@ export default function CourseDetailClient({ course }) {
               </div>
             )}
 
+          {slot("fees")}
           {/* ==================================================
               13. WORTH IT
               ================================================== */}
@@ -877,6 +908,7 @@ export default function CourseDetailClient({ course }) {
             />
           )}
 
+          {slot("worth-it")}
           {/* ==================================================
               14. JOBS
               ================================================== */}
@@ -890,6 +922,7 @@ export default function CourseDetailClient({ course }) {
             </div>
           )}
 
+          {slot("jobs")}
           {/* ==================================================
               15. RECRUITERS
               ================================================== */}
@@ -901,6 +934,7 @@ export default function CourseDetailClient({ course }) {
             />
           )}
 
+          {slot("recruiters")}
           {/* ==================================================
               16. PLACEMENT
               ================================================== */}
@@ -914,6 +948,7 @@ export default function CourseDetailClient({ course }) {
             </div>
           )}
 
+          {slot("placement")}
           {/* ==================================================
               17. TESTIMONIALS
               ================================================== */}
@@ -927,6 +962,7 @@ export default function CourseDetailClient({ course }) {
             </div>
           )}
 
+          {slot("testimonials")}
           {/* ==================================================
               18. FAQ
               ================================================== */}
@@ -936,7 +972,30 @@ export default function CourseDetailClient({ course }) {
               <CourseFAQ faqs={safeFaqs} courseTitle={course?.name} />
             </div>
           )}
+          {slot("faq")}
         </div>
+
+        {/* Connected catalog: coupons, articles and similar courses for this course. */}
+        {activeTab === "all" && (
+          <>
+            {!hidden.has("coupons") && <CouponStrip coupons={graph?.coupons} title={`Coupons for ${course?.name}`} />}
+            {slot("coupons")}
+            {!hidden.has("blogs") && <RelatedBlogs blogs={graph?.blogs} title={`Articles about ${course?.name}`} />}
+            {slot("blogs")}
+            {!hidden.has("similar") && graph?.similarCourses?.length > 0 && (
+              <section aria-labelledby="similar-courses" className="mx-auto my-8 w-full max-w-[1400px] px-5 lg:w-[90%]">
+                <h2 id="similar-courses" className="mb-3 text-xl font-bold text-slate-900">
+                  {graph.domain ? <>More <Link href={`/explore/${graph.domain.slug}`} className="text-[var(--cv-primary)] hover:underline">{graph.domain.name}</Link> courses</> : "Similar courses"}
+                </h2>
+                <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                  {graph.similarCourses.map((c) => <li key={c.slug}><CourseCard c={c} /></li>)}
+                </ul>
+              </section>
+            )}
+            {slot("similar")}
+            {slot("end")}
+          </>
+        )}
       </main>
 
       {/* ======================================================

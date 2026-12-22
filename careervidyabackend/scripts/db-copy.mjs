@@ -60,6 +60,8 @@ try {
   const collections = (await source.db.listCollections({}, { nameOnly: true }).toArray())
     .map((c) => c.name)
     .filter((n) => !n.startsWith("system."))
+    // --only universities,courses  → copy just these collections
+    .filter((n) => !arg("only") || arg("only").split(",").map((s) => s.trim()).includes(n))
     .sort();
 
   let total = 0;

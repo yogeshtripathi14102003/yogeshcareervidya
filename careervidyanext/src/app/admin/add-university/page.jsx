@@ -1,4 +1,5 @@
 "use client";
+import FormSectionNav from "@/components/dashboard/FormSectionNav.jsx";
 
 import { useState } from "react";
 import api from "@/lib/api";
@@ -504,6 +505,7 @@ export default function AddUniversityPage() {
                 🏫 Add University Details
             </h2>
 
+            <FormSectionNav>
             <form key={formKey} onSubmit={handleSubmit} className="space-y-6">
                 {/* =========================
                     ROW 1: ABOUT + HIGHLIGHT
@@ -1754,6 +1756,7 @@ export default function AddUniversityPage() {
                     )}
                 </div>
             </form>
+            </FormSectionNav>
         </div>
     );
 }

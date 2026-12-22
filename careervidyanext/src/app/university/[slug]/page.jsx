@@ -38,6 +38,12 @@ async function getUniversityData(slug) {
     }
 }
 
+/** Linked catalog data: courses with fees + specialization pages, articles, similar universities. */
+async function getUniversityGraph(slug) {
+    const { ok, data } = await serverFetch(ENDPOINTS.catalog.universityGraph(slug), { next: { revalidate: 300 } }).catch(() => ({ ok: false }));
+    return ok ? data?.data || null : null;
+}
+
 /* =========================================================
    GENERATE STATIC PARAMS (SSG)
 ========================================================= */
@@ -85,12 +91,12 @@ export async function generateMetadata({ params }) {
 
 export default async function Page({ params }) {
     const { slug } = await params;
-    const data = await getUniversityData(slug);
+    const [data, graph] = await Promise.all([getUniversityData(slug), getUniversityGraph(slug)]);
 
     // Invalid/deleted university → 404
     if (!data) {
         notFound();
     }
 
-    return <UniversityDetail initialData={data} />;
+    return <UniversityDetail initialData={data} graph={graph} />;
 }
