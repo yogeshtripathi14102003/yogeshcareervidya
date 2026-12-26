@@ -220,8 +220,9 @@ cmd_refresh_staging_db() {
   stage_uri=$(env_value careervidyabackend/.env.staging MONGODB)
   [ -n "$live_uri" ] && [ -n "$stage_uri" ] || die "MONGODB missing in .env.production or .env.staging"
   live_db=$(db_name "$live_uri"); stage_db=$(db_name "$stage_uri")
-  # No database name in the URI → MongoDB uses "test" (that is where the live data is today).
+  # No database name in the URI → MongoDB uses "test". LIVE_DB=<name> overrides it.
   [ -n "$live_db" ] || live_db=test
+  live_db="${LIVE_DB:-$live_db}"
   # Hard stops: the target can never be the live database.
   [ -n "$stage_db" ] && printf '%s' "$stage_db" | grep -qi staging || die "Staging database name must contain 'staging' (got '$stage_db')"
   [ "$stage_db" != "$live_db" ] && [ "$stage_uri" != "$live_uri" ] || die "Staging and live point at the same database"
@@ -231,8 +232,19 @@ cmd_refresh_staging_db() {
     read -r -p "Type $stage_db to continue: " answer
     [ "$answer" = "$stage_db" ] || die "Cancelled"
   fi
-  docker run --rm -e SRC="$live_uri" -e DST="$(without_db "$stage_uri")" -e FROM="$live_db" -e TO="$stage_db" mongo:7 \
-    sh -c 'mongodump --uri="$SRC" --archive --gzip --quiet | mongorestore --uri="$DST" --archive --gzip --drop --quiet --nsInclude="$FROM.*" --nsFrom="$FROM.*" --nsTo="$TO.*"'
+  # count(db, uri): documents in the students collection — proves the copy is not empty.
+  count() { docker run --rm -e U="$2" -e D="$1" mongo:7 sh -c 'mongosh "$U" --quiet --eval "print(db.getSiblingDB(process.env.D).students.countDocuments())"' 2>/dev/null | tail -1; }
+  local before after
+  before=$(count "$live_db" "$live_uri")
+  echo "Live '$live_db' has ${before:-?} students."
+  [ -n "$before" ] && [ "$before" -gt 0 ] 2>/dev/null \
+    || die "Live database '$live_db' looks empty or unreadable. Find the right name, then: LIVE_DB=<name> bash deploy/deploy.sh refresh-staging-db"
+  docker run --rm -e SRC="$(without_db "$live_uri")" -e DST="$(without_db "$stage_uri")" -e FROM="$live_db" -e TO="$stage_db" mongo:7 \
+    bash -o pipefail -c 'mongodump --uri="$SRC" --db="$FROM" --archive --gzip | mongorestore --uri="$DST" --archive --gzip --drop --nsInclude="$FROM.*" --nsFrom="$FROM.*" --nsTo="$TO.*"' \
+    || die "Copy failed — see the mongodump/mongorestore lines above"
+  after=$(count "$stage_db" "$stage_uri")
+  echo "Staging '$stage_db' now has ${after:-?} students."
+  [ "${after:-0}" = "$before" ] || echo "⚠️  Counts differ — check the output above"
   echo "✅ Staging database refreshed from live"
 }
 

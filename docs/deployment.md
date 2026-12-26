@@ -91,7 +91,8 @@ chown -R deploy:deploy /opt/careervidya /etc/nginx/careervidya
 certbot certonly --nginx -d staging.careervidya.in
 apt install -y apache2-utils && htpasswd -c /etc/nginx/careervidya/staging.htpasswd team
 # secret cookie for the staging API (basic auth would block the app's own login token)
-S=$(openssl rand -hex 24)
+# 32 characters: longer keys overflow nginx's default map_hash_bucket_size
+S=$(openssl rand -hex 16)
 printf 'map $host $cv_staging_gate_value { default "%s"; }\nmap $cookie_cv_staging_gate $cv_staging_gate_ok { default 0; "%s" 1; }\n' "$S" "$S" > /etc/nginx/careervidya/staging-gate.conf
 unset S; chown root:www-data /etc/nginx/careervidya/staging-gate.conf; chmod 640 /etc/nginx/careervidya/staging-gate.conf
 ```
