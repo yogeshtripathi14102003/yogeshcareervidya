@@ -78,6 +78,7 @@ chown -R deploy:deploy /opt/careervidya /etc/nginx/careervidya
   FRONTEND_URL=https://staging.careervidya.in
   BACKEND_PUBLIC_URL=https://staging.careervidya.in
   RUN_JOBS=false
+  COOKIE_DOMAIN=staging.careervidya.in                 # else staging logins overwrite live login cookies
   TWILIO_VERIFY_SERVICE_SID=                           # empty: Verify bypasses the allowlist
   ```
   Also use different `JWT_*` / `SESSION_SECRET` values, so a staging login is never valid on live.

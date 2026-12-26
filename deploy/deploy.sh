@@ -220,7 +220,8 @@ cmd_refresh_staging_db() {
   stage_uri=$(env_value careervidyabackend/.env.staging MONGODB)
   [ -n "$live_uri" ] && [ -n "$stage_uri" ] || die "MONGODB missing in .env.production or .env.staging"
   live_db=$(db_name "$live_uri"); stage_db=$(db_name "$stage_uri")
-  [ -n "$live_db" ] || die "The live MONGODB has no database name in it"
+  # No database name in the URI → MongoDB uses "test" (that is where the live data is today).
+  [ -n "$live_db" ] || live_db=test
   # Hard stops: the target can never be the live database.
   [ -n "$stage_db" ] && printf '%s' "$stage_db" | grep -qi staging || die "Staging database name must contain 'staging' (got '$stage_db')"
   [ "$stage_db" != "$live_db" ] && [ "$stage_uri" != "$live_uri" ] || die "Staging and live point at the same database"
