@@ -72,7 +72,7 @@ export default function SpecializationDetail({ data }) {
     universities: (
       <UniversityFinder
         course={course.slug}
-        specialization={universitiesConfirmed ? s.slug : undefined}
+        specialization={s.slug}
         title={t("Universities offering {name}", { name })}
         subtitle={universitiesConfirmed ? "" : t("Universities offering {course} — confirm this specialization with a counsellor", { course: shortCourse(course.name) })}
       />

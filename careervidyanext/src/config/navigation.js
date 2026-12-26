@@ -1,6 +1,6 @@
 // All header / mobile-menu links in one place. Add or reorder links here —
 // the header components only render this data.
-import {
+import { Calculator,
   GraduationCap, Handshake, IndianRupee, Users, Compass, Award, Briefcase, BookOpen,
   School, Landmark, Building2, Globe2, BadgeCheck, Library, FileText, Ticket, Scale,
   ShieldCheck, MessagesSquare,
@@ -53,6 +53,7 @@ export const MORE_RESOURCES = [
   { href: "/coupons", label: "Coupons", icon: Ticket },
   { href: "/top-universities", label: "Compare Universities", icon: Scale },
   { href: "/explore", label: "Explore Courses", icon: Compass },
+  { href: "/emi-calculator", label: "EMI & ROI Calculator", icon: Calculator },
   { href: "/fake-universities-list", label: "Fake Universities List", icon: FileText },
   { href: "/questions-answers", label: "Questions & Answers", icon: MessagesSquare },
 ];

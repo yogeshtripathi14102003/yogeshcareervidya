@@ -1,9 +1,10 @@
 "use client";
 import Link from "next/link";
 import { ChevronDown, Phone, Clock } from "lucide-react";
-import { MEGA_MENUS, WHY_CAREERVIDYA, MORE_RESOURCES, CAREER_FINDER, IMPACT_STATS, RECOGNITION } from "@/config/navigation.js";
+import { WHY_CAREERVIDYA, MORE_RESOURCES, CAREER_FINDER, IMPACT_STATS, RECOGNITION } from "@/config/navigation.js";
 import { SITE } from "@/config/site.js";
 import { useT } from "@/context/PreferencesContext.jsx";
+import { ProgramsMenu, UniversitiesMenu } from "@/features/catalog/components/HeaderMenus.jsx";
 
 export function ColHeading({ children }) {
   const t = useT();
@@ -26,32 +27,6 @@ export function MenuItem({ href, label, icon: Icon }) {
       )}
       {t(label)}
     </Link>
-  );
-}
-
-function ListMenu({ menu }) {
-  const t = useT();
-  return (
-    <div className="mega-menu-wrap">
-      <Link href={menu.href} className="flex items-center gap-1">
-        {t(menu.label)} <ChevronDown size={13} className="chevron-icon" />
-      </Link>
-      <div className="mega-panel">
-        <div className={`mega-panel-inner ${menu.layout || ""}`}>
-          {menu.columns.map((col) => (
-            <div key={col.heading}>
-              <ColHeading>{col.heading}</ColHeading>
-              {col.items.map((item) => <MenuItem key={item.href} {...item} />)}
-            </div>
-          ))}
-          {menu.viewAll && (
-            <div className="mega-panel-footer">
-              <Link href={menu.viewAll.href}>{t(menu.viewAll.label)}</Link>
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
   );
 }
 
@@ -129,7 +104,9 @@ export default function MegaMenu() {
   return (
     <nav className="nav-center desktop-only" aria-label="Main">
       <Link href="/our-team" className="flex items-center gap-1">{t("FREE EXPERT GUIDANCE")}</Link>
-      {MEGA_MENUS.map((menu) => <ListMenu key={menu.key} menu={menu} />)}
+      {/* Built from the live catalog (domains → courses → specializations / universities) */}
+      <ProgramsMenu />
+      <UniversitiesMenu />
       <MoreMenu />
     </nav>
   );

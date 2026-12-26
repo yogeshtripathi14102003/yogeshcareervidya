@@ -13,11 +13,15 @@ import { ENDPOINTS } from "@/lib/api/endpoints.js";
    INPUT STYLE — Global CSS
 ═══════════════════════════════════════════════ */
 
-export default function Signup() {
-  const [universities, setUniversities] = useState([]);
+// On a course page: courseName + universities (only those offering the course) are passed in.
+export default function Signup({ courseName = "", universities: courseUnis = null } = {}) {
+  const [allUnis, setUniversities] = useState([]);
   const [expanded, setExpanded] = useState(false);
+  const universities = courseUnis || allUnis;
+  const scrolling = universities.length >= 6; // a few logos sit still in a row instead of looping
 
   useEffect(() => {
+    if (courseUnis) return;
     const fetchUniversities = async () => {
       try {
         const res = await api.get(ENDPOINTS.university.root);
@@ -27,7 +31,7 @@ export default function Signup() {
       }
     };
     fetchUniversities();
-  }, []);
+  }, [courseUnis]);
 
   return (
     <div
@@ -50,9 +54,9 @@ export default function Signup() {
       >
         {/* University logos marquee */}
         <div className="w-full overflow-hidden mb-6">
-          <div className="flex gap-4 animate-scroll-x">
-            {[...universities, ...universities].map((uni, i) => {
-              const imageUrl = assetUrl(uni.universityImage, "/fallback-logo.png");
+          <div className={scrolling ? "flex gap-4 animate-scroll-x" : "flex flex-wrap justify-center gap-3"}>
+            {(scrolling ? [...universities, ...universities] : universities).map((uni, i) => {
+              const imageUrl = assetUrl(uni.universityImage || uni.image, "/fallback-logo.png");
 
               return (
                 <div
@@ -178,6 +182,7 @@ export default function Signup() {
 
         <SignupCard
           title=""
+          defaults={courseName ? { course: courseName } : undefined}
           className="border-0 p-0 shadow-none sm:p-0"
           onStart={() => {
             flagCourseView("applyClicked");

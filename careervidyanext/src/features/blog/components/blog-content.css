@@ -1,0 +1,149 @@
+/* One look for blog text everywhere: the live post, the editor while writing,
+   and the editor's preview. Covers what the rich-text editor can produce. */
+.cv-blog-content {
+  color: #334155;
+  font-size: 17px;
+  line-height: 1.8;
+  overflow-wrap: break-word;
+  word-break: normal;
+  min-width: 0;
+  max-width: 100%;
+}
+@media (min-width: 768px) {
+  .cv-blog-content { font-size: 18px; }
+}
+.cv-blog-content > * + * { margin-top: 1rem; }
+.cv-blog-content p { margin: 0; }
+.cv-blog-content p + p { margin-top: 1rem; }
+.cv-blog-content h1,
+.cv-blog-content h2,
+.cv-blog-content h3,
+.cv-blog-content h4,
+.cv-blog-content h5,
+.cv-blog-content h6 {
+  color: #0f172a;
+  font-weight: 800;
+  line-height: 1.25;
+  margin: 1.8rem 0 0.6rem;
+}
+.cv-blog-content > :first-child { margin-top: 0; }
+.cv-blog-content h1 { font-size: 1.9em; }
+.cv-blog-content h2 { font-size: 1.55em; }
+.cv-blog-content h3 { font-size: 1.3em; }
+.cv-blog-content h4 { font-size: 1.12em; }
+.cv-blog-content h5,
+.cv-blog-content h6 { font-size: 1em; }
+.cv-blog-content strong,
+.cv-blog-content b { font-weight: 700; color: inherit; }
+.cv-blog-content a {
+  color: #2563eb;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.cv-blog-content a:hover { color: #1e40af; }
+.cv-blog-content ul,
+.cv-blog-content ol { padding-left: 1.6rem; margin: 1rem 0; }
+.cv-blog-content ul { list-style: disc; }
+.cv-blog-content ol { list-style: decimal; }
+.cv-blog-content li { margin: 0.35rem 0; padding-left: 0.2rem; }
+.cv-blog-content li > ul,
+.cv-blog-content li > ol { margin: 0.3rem 0; }
+.cv-blog-content blockquote {
+  margin: 1.4rem 0;
+  padding: 0.9rem 1.2rem;
+  border-left: 4px solid #3b82f6;
+  background: #eff6ff;
+  border-radius: 0 12px 12px 0;
+  font-style: italic;
+  color: #334155;
+}
+.cv-blog-content pre,
+.cv-blog-content .ql-code-block-container {
+  margin: 1.2rem 0;
+  padding: 1rem 1.2rem;
+  background: #0f172a;
+  color: #86efac;
+  border-radius: 12px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 14px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-x: auto;
+}
+.cv-blog-content code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.9em;
+  background: #f1f5f9;
+  padding: 0.1em 0.35em;
+  border-radius: 4px;
+}
+.cv-blog-content pre code { background: none; padding: 0; }
+.cv-blog-content img {
+  display: inline-block;
+  max-width: 100%;
+  height: auto;
+  border-radius: 12px;
+  vertical-align: middle;
+}
+.cv-blog-content iframe,
+.cv-blog-content .ql-video {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  aspect-ratio: 16 / 9;
+  height: auto;
+  min-height: 200px;
+  border: 0;
+  border-radius: 12px;
+  margin: 1.2rem 0;
+  background: #000;
+}
+.cv-blog-content video { display: block; width: 100%; max-width: 100%; border-radius: 12px; }
+.cv-blog-content table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.2rem 0;
+  font-size: 0.92em;
+  display: block;
+  overflow-x: auto;
+}
+.cv-blog-content td,
+.cv-blog-content th {
+  border: 1px solid #e2e8f0;
+  padding: 0.6rem 0.8rem;
+  vertical-align: top;
+  min-width: 90px;
+}
+.cv-blog-content tr:first-child td { background: #f8fafc; }
+.cv-blog-content tr:nth-child(even) td { background: #f8fafc; }
+.cv-blog-content hr { border: 0; border-top: 1px solid #e2e8f0; margin: 2rem 0; }
+
+/* the editor's alignment / indent classes */
+.cv-blog-content .ql-align-center { text-align: center; }
+.cv-blog-content .ql-align-right { text-align: right; }
+.cv-blog-content .ql-align-justify { text-align: justify; }
+.cv-blog-content .ql-indent-1 { padding-left: 2em; }
+.cv-blog-content .ql-indent-2 { padding-left: 4em; }
+.cv-blog-content .ql-indent-3 { padding-left: 6em; }
+.cv-blog-content .ql-size-small { font-size: 0.8em; }
+.cv-blog-content .ql-size-large { font-size: 1.4em; }
+.cv-blog-content .ql-size-huge { font-size: 2em; }
+
+/* Inside the editor: Quill draws its own list markers (li::before), so lists keep
+   its spacing; headings and blocks get the same margins as the live post. */
+.ql-editor.cv-blog-content { padding: 20px 24px 40px; }
+.ql-editor.cv-blog-content ol,
+.ql-editor.cv-blog-content ul { list-style: none; padding-left: 0; margin: 1rem 0; }
+.ql-editor.cv-blog-content li { padding-left: 1.5em; margin: 0.3rem 0; }
+.ql-editor.cv-blog-content h1,
+.ql-editor.cv-blog-content h2,
+.ql-editor.cv-blog-content h3,
+.ql-editor.cv-blog-content h4 { margin: 1.6rem 0 0.5rem; }
+.ql-editor.cv-blog-content p + p { margin-top: 1rem; }
+.ql-editor.cv-blog-content blockquote { margin: 1.2rem 0; padding: 0.9rem 1.2rem; border-left: 4px solid #3b82f6; }
+.ql-editor.cv-blog-content.ql-blank::before { font-style: normal; color: #94a3b8; left: 24px; }
+.ql-editor.cv-blog-content img { cursor: default; }
+
+/* The admin dashboard boxes any div that holds a table; not the editor or its preview. */
+.cv-dash-content div.cv-blog-content.cv-blog-content { border: 0; border-radius: 0; background: transparent; }

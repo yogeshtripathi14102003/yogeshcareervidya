@@ -3,7 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { toast } from "sonner";
-import { BadgeCheck, BookOpen, Building2, Check, GraduationCap, Plus, Star } from "lucide-react";
+import { BadgeCheck, BookOpen, Building2, Calculator, Check, GraduationCap, Plus, Star } from "lucide-react";
 import { assetUrl } from "@/lib/api/assets.js";
 import { useT } from "@/context/PreferencesContext.jsx";
 import { useCompare, MAX_COMPARE } from "../compareStore.js";
@@ -72,6 +72,11 @@ export function UniversityCard({ u, courseSlug, showCompare = true }) {
           {feeLabel(off.fees) && <div><dt className="text-slate-500">{t("Total fees")}</dt><dd className="font-bold text-slate-900">{feeLabel(off.fees)}</dd></div>}
           {off.duration && <div><dt className="text-slate-500">{t("Duration")}</dt><dd className="font-bold text-slate-900">{off.duration}</dd></div>}
         </dl>
+      )}
+      {courseSlug && off?.fees?.amount > 0 && (
+        <Link href={`/emi-calculator?course=${courseSlug}&university=${u.slug}`} className="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 hover:text-[var(--cv-primary)]">
+          <Calculator size={12} aria-hidden="true" /> {t("Calculate EMI")}
+        </Link>
       )}
       <div className="mt-auto flex items-center justify-between gap-2 pt-3">
         <Link href={`/university/${u.slug}${courseSlug ? `#courses` : ""}`} className="text-xs font-semibold text-[var(--cv-primary)] hover:underline">{t("View details")} →</Link>

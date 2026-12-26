@@ -20,6 +20,13 @@ const dryRun = (channel, to, payload) => {
   return { id: `dry-${Date.now()}`, status: "dry-run" };
 };
 
+// Staging only (env.messagingAllowlist is null on live, so live sending is unchanged):
+// a message goes out only if its recipient is on the team allowlist; others are dry-run.
+const allowed = env.messagingAllowlist
+  ? new Set(env.messagingAllowlist.map((v) => (isEmail(v) ? v : toE164(v) || v)))
+  : null;
+const blockedOnStaging = (to) => !!allowed && !allowed.has(String(to).trim().toLowerCase());
+
 const requirePhone = (to) => {
   const e164 = toE164(to);
   if (!e164) throw new Error(`Invalid phone number: ${mask(to)}`);
@@ -28,7 +35,7 @@ const requirePhone = (to) => {
 
 const sms = async (to, body) => {
   const phone = requirePhone(to);
-  if (env.MESSAGING_DRY_RUN) return dryRun("sms", phone, body);
+  if (env.MESSAGING_DRY_RUN || blockedOnStaging(phone)) return dryRun("sms", phone, body);
   const res = await twilioProvider.sendSms(phone, body);
   logger.info("SMS sent", { to: mask(phone), id: res.id });
   return res;
@@ -36,7 +43,7 @@ const sms = async (to, body) => {
 
 const whatsapp = async (to, body, opts) => {
   const phone = requirePhone(to);
-  if (env.MESSAGING_DRY_RUN) return dryRun("whatsapp", phone, body);
+  if (env.MESSAGING_DRY_RUN || blockedOnStaging(phone)) return dryRun("whatsapp", phone, body);
   const res = await twilioProvider.sendWhatsApp(phone, body, opts);
   logger.info("WhatsApp sent", { to: mask(phone), id: res.id });
   return res;
@@ -44,7 +51,7 @@ const whatsapp = async (to, body, opts) => {
 
 const email = async ({ to, subject, html, text, attachments, replyTo }) => {
   if (!to) throw new Error("Email recipient missing");
-  if (env.MESSAGING_DRY_RUN) return dryRun("email", to, { subject });
+  if (env.MESSAGING_DRY_RUN || blockedOnStaging(to)) return dryRun("email", to, { subject });
   const res = await smtpProvider.sendEmail({ to, subject, html, text, attachments, replyTo });
   logger.info("Email sent", { to: mask(to), id: res.id });
   return res;

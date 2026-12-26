@@ -14,7 +14,7 @@ const inputClass = "w-full border border-gray-200 rounded-md px-3 py-2 text-sm t
 
 export default function ContactUsPage() {
   return (
-    <div className="bg-[#FFF9F5] py-16 px-6 font-sans">
+    <div className="bg-[#FFF9F5] px-4 py-10 font-sans sm:px-6 lg:py-12">
       {/* 3-Column Grid Layout to match image */}
       <div className="max-w-[1400px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
         
@@ -67,13 +67,13 @@ export default function ContactUsPage() {
         </div>
 
         {/* COLUMN 3: FORM (Takes 4/12 space) */}
-        <div className="lg:col-span-4 bg-white rounded-xl shadow-[0_4px_20px_rgba(0,0,0,0.05)] p-6 border border-gray-100">
-          <div className="mb-4">
+        <div className="lg:col-span-4 bg-white rounded-xl shadow-[0_4px_20px_rgba(0,0,0,0.05)] p-5 border border-gray-100">
+          <div className="mb-3">
             <h2 className="text-xl font-bold text-gray-900">Inquiry</h2>
             <p className="text-gray-500 text-xs mt-1">Let us know how we can assist you.</p>
           </div>
 
-          <EnquiryForm source="get-in-touch" compact />
+          <EnquiryForm source="get-in-touch" layout="inquiry" />
         </div>
       </div>
     </div>

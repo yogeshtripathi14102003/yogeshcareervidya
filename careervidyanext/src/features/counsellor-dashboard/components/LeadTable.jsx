@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { useT } from "@/context/PreferencesContext.jsx";
 import AdmissionForm from "./AdmissionForm.jsx";
 import LeadTimelineModal from "./LeadTimelineModal.jsx";
+import QuestionnaireCard from "@/features/suggest/QuestionnaireCard.jsx";
 import { LEAD_STATUSES, toLocalInput } from "../constants.js";
 import { DEAD_LEAD_MIN_DAYS, canMarkDead, isTodayIST, latestRemark, leadPhone, remarkCount, remarkUpdatedToday, statusLabel } from "../lib/leadUtils.js";
 
@@ -15,6 +16,7 @@ const control = "w-full rounded-md border border-slate-300 bg-white p-1.5 text-[
 
 function sourceTone(source) {
   if (source.startsWith("Website")) return "bg-sky-100 text-sky-700";
+  if (source === "Suggest Me a University") return "bg-violet-100 text-violet-700";
   if (source === "Manual Upload" || source === "Imported Lead") return "bg-slate-100 text-slate-600";
   return "bg-amber-100 text-amber-800";
 }
@@ -33,6 +35,7 @@ function StudentProfileModal({ lead, onClose }) {
           </button>
         </div>
         <div className="overflow-y-auto p-6">
+          {lead.questionnaire?.code && <QuestionnaireCard q={lead.questionnaire} className="mb-5" />}
           <AdmissionForm lead={lead} onDone={onClose} />
         </div>
       </div>
@@ -90,6 +93,11 @@ function LeadRow({ lead, onSave }) {
           </div>
         )}
         {lead.source && <span className={`mt-1.5 inline-block rounded-full px-1.5 py-0.5 text-[9px] font-bold uppercase ${sourceTone(lead.source)}`}>{lead.source}</span>}
+        {lead.questionnaire?.code && (
+          <p className="mt-1 max-w-[180px] truncate text-[10px] font-semibold text-violet-700" title={t("Open the student profile to see all answers")}>
+            {t("Questionnaire")}: {[lead.questionnaire.budget, lead.questionnaire.score].filter(Boolean).join(" · ")}
+          </p>
+        )}
         {lead.sourceDetails?.page && (
           <p className="mt-1 max-w-[180px] truncate text-[10px] text-slate-400" title={lead.sourceDetails.page}>
             {t("From")}: {lead.sourceDetails.page}

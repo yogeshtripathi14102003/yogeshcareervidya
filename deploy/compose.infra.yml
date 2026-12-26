@@ -1,0 +1,45 @@
+# Long-lived services on the live server, shared by the app copies (deploy.sh keeps it up).
+# Live and staging each get their own Redis so OTPs, rate limits and queues never mix.
+# Neither is published to the host.
+name: cv-infra
+
+services:
+  redis-live:
+    image: redis:7-alpine
+    command: redis-server --requirepass ${REDIS_PASSWORD:?set REDIS_PASSWORD in .env} --appendonly yes --maxmemory 256mb --maxmemory-policy noeviction
+    volumes:
+      - redis-live:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" --no-auth-warning ping | grep PONG"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    networks: [cv-shared]
+
+  redis-staging:
+    image: redis:7-alpine
+    command: redis-server --requirepass ${REDIS_STAGING_PASSWORD:?set REDIS_STAGING_PASSWORD in .env} --appendonly yes --maxmemory 64mb --maxmemory-policy noeviction
+    volumes:
+      - redis-staging:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" --no-auth-warning ping | grep PONG"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    environment:
+      REDIS_PASSWORD: ${REDIS_STAGING_PASSWORD}
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    networks: [cv-shared]
+
+volumes:
+  redis-live:
+  redis-staging:
+
+networks:
+  cv-shared:
+    name: cv-shared

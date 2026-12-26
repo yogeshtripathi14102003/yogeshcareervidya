@@ -14,6 +14,7 @@ import { randomNumericCode, sha256, safeEqual } from "../../utils/crypto.js";
 import { logger } from "../../../config/logger.js";
 import { messaging } from "./messaging.service.js";
 import { twilioProvider } from "./providers/twilio.provider.js";
+import { showDevOtp } from "../../utils/devOtp.js";
 
 export const OTP_CHANNELS = ["sms", "whatsapp", "email"];
 
@@ -53,6 +54,7 @@ export const otp = {
     } else {
       const code = randomNumericCode(env.OTP_LENGTH);
       await kv.set(k.code, { hash: sha256(`${purpose}:${target}:${code}`), channel, attempts: 0 }, env.OTP_TTL_SECONDS);
+      showDevOtp(target, code);
       const tpl = messaging.templates.otp({ code, minutes });
       // Sent synchronously so the user gets a real error if delivery fails.
       if (channel === "sms") await messaging.sms(target, tpl.sms);

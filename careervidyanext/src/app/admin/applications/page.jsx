@@ -1,7 +1,7 @@
 "use client";
 // Admin · Job applications: search + status filter, status change in the table,
 // resume/document viewer, e-mail the applicant.
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { Briefcase, CalendarClock, Eye, FileText, Mail, Paperclip, RefreshCw, Trash2, UserCheck } from "lucide-react";
 import {
@@ -23,49 +23,94 @@ const STATUS_STYLE = {
 };
 const KEY = ["admin", "applications"];
 
-/** Shows a PDF/image inline (direct fetch, then the same-site file proxy); other files get an "open in new tab" link. */
+const blobError = async (err) => {
+  // Error bodies come back as Blob (responseType "blob"): read the server's message.
+  try {
+    const text = await err?.response?.data?.text?.();
+    return JSON.parse(text)?.message;
+  } catch {
+    return "";
+  }
+};
+
+/**
+ * Opens an applicant's resume / document inside the admin panel.
+ * The file comes through our own API (works even for PDFs the file host blocks):
+ * PDF → built-in PDF viewer, image → image, Word → embedded Office viewer.
+ */
+/** Word (.docx) rendered right here in the page — the file never leaves our site. */
+function DocxView({ blob, onFail }) {
+  const box = useRef(null);
+  useEffect(() => {
+    let off = false;
+    import("docx-preview")
+      .then(({ renderAsync }) => renderAsync(blob, box.current, undefined, { inWrapper: true, ignoreLastRenderedPageBreak: true }))
+      .catch(() => !off && onFail());
+    return () => {
+      off = true;
+    };
+  }, [blob, onFail]);
+  return <div ref={box} className="h-full overflow-auto bg-slate-100" />;
+}
+
 function FileViewer({ file, onClose }) {
-  const [state, setState] = useState({ url: "", error: false });
-  const raw = String(file.url || "").replace("http://", "https://").replace("/fl_attachment", "").replace("fl_attachment/", "");
+  const [state, setState] = useState({ loading: true, url: "", kind: "", error: "", blob: null });
+  const docxFailed = useCallback(() => setState((s) => ({ ...s, kind: "other" })), []);
 
   useEffect(() => {
     let blobUrl = "";
     let cancelled = false;
-    const path = raw.toLowerCase().split("?")[0];
-    if (/\.(jpg|jpeg|png|webp|gif)$/.test(path)) setState({ url: raw, error: false });
-    else if (!path.endsWith(".pdf")) setState({ url: "", error: true });
-    else {
-      const asBlob = async (res) => {
-        if (!res.ok) throw new Error(String(res.status));
-        blobUrl = URL.createObjectURL(new Blob([await res.blob()], { type: "application/pdf" }));
-        return blobUrl;
-      };
-      fetch(raw)
-        .then(asBlob)
-        .catch(() => fetch(`/api/file-proxy?url=${encodeURIComponent(raw)}`).then(asBlob))
-        .then((url) => !cancelled && setState({ url, error: false }))
-        .catch(() => !cancelled && setState({ url: "", error: true }));
-    }
+    setState({ loading: true, url: "", kind: "", error: "" });
+    applicationService
+      .file(file.id, file.field)
+      .then((blob) => {
+        if (cancelled) return;
+        blobUrl = URL.createObjectURL(blob);
+        const type = blob.type || "";
+        const kind = type === "application/pdf" ? "pdf" : type.startsWith("image/") ? "image" : /word|officedocument|msword/.test(type) ? "office" : "other";
+        setState({ loading: false, url: blobUrl, kind, error: "", blob });
+      })
+      .catch(async (err) => {
+        if (cancelled) return;
+        const msg = (await blobError(err)) || "This file could not be loaded.";
+        setState({ loading: false, url: "", kind: "", error: msg });
+      });
     return () => {
       cancelled = true;
       if (blobUrl) URL.revokeObjectURL(blobUrl);
     };
-  }, [raw]);
+  }, [file.id, file.field]);
+
+  const download = state.url && (
+    <a href={state.url} download={`${file.title.replace(/[^\w-]+/g, "_")}`} className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+      Download
+    </a>
+  );
 
   return (
-    <Modal open onClose={onClose} title={file.title} size="xl">
-      <div className="h-[70vh] overflow-hidden rounded-lg border border-slate-200 bg-slate-50">
-        {state.error ? (
-          <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
-            <p className="text-sm text-slate-600">This file can&apos;t be shown here.</p>
-            <a href={raw} target="_blank" rel="noopener noreferrer" className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white">
-              Open in a new tab
-            </a>
+    <Modal open onClose={onClose} title={file.title} size="xl" footer={download || undefined}>
+      <div className="h-[75vh] overflow-hidden rounded-lg border border-slate-200 bg-slate-50">
+        {state.loading ? (
+          <div className="flex h-full items-center justify-center text-sm text-slate-500">Opening file…</div>
+        ) : state.error ? (
+          <div className="flex h-full flex-col items-center justify-center gap-2 p-6 text-center">
+            <p className="text-sm font-semibold text-slate-800">{state.error}</p>
+            <p className="text-xs text-slate-500">You can e-mail the applicant from the list to ask for the file again.</p>
           </div>
-        ) : state.url ? (
-          <iframe src={state.url} title={file.title} className="h-full w-full bg-white" />
+        ) : state.kind === "pdf" ? (
+          <iframe src={`${state.url}#toolbar=1&view=FitH`} title={file.title} className="h-full w-full bg-white" />
+        ) : state.kind === "image" ? (
+          <div className="flex h-full items-center justify-center overflow-auto bg-white p-2">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={state.url} alt={file.title} className="max-h-full max-w-full object-contain" />
+          </div>
+        ) : state.kind === "office" && /openxmlformats/.test(state.blob?.type || "") ? (
+          <DocxView blob={state.blob} onFail={docxFailed} />
         ) : (
-          <div className="cv-skeleton h-full w-full" />
+          <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
+            <p className="text-sm text-slate-600">This file type can&apos;t be previewed. Download it to open.</p>
+            {download}
+          </div>
         )}
       </div>
     </Modal>
@@ -95,9 +140,9 @@ export default function ApplicationManagementPage() {
   const setStatus = useApiMutation(({ id, status }) => applicationService.setStatus(id, status), { success: "Status updated", invalidate: [KEY] });
   const remove = useApiMutation((id) => applicationService.remove(id), { success: "Application deleted", invalidate: [KEY] });
 
-  const fileLink = (url, title, Icon, label) =>
-    url ? (
-      <button onClick={(e) => (e.stopPropagation(), setFile({ url, title }))} className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline">
+  const fileLink = (a, field, title, Icon, label) =>
+    a[field] ? (
+      <button onClick={(e) => (e.stopPropagation(), setFile({ id: a._id, field, url: a[field], title }))} className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline">
         <Icon size={13} /> {label}
       </button>
     ) : (
@@ -129,8 +174,8 @@ export default function ApplicationManagementPage() {
       key: "files", label: "Files",
       render: (a) => (
         <div className="flex flex-col items-start gap-1">
-          {fileLink(a.resume, `${a.name || "Applicant"} · Resume`, FileText, "Resume")}
-          {a.additionalDocument && fileLink(a.additionalDocument, `${a.name || "Applicant"} · Document`, Paperclip, "Document")}
+          {fileLink(a, "resume", `${a.name || "Applicant"} · Resume`, FileText, "Resume")}
+          {a.additionalDocument && fileLink(a, "additionalDocument", `${a.name || "Applicant"} · Document`, Paperclip, "Document")}
         </div>
       ),
     },

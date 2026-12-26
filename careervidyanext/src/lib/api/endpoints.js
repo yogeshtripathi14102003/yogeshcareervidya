@@ -123,6 +123,7 @@ export const ENDPOINTS = Object.freeze({
     byId: (id) => `${V1}/blog/${id}`,
     bySlug: (slug) => `${V1}/blog/slug/${enc(slug)}`,
     bulkExcel: `${V1}/blog/bulk-excel`,
+    uploadImage: `${V1}/blog/upload-image`,
   },
 
   leads: {
@@ -172,6 +173,29 @@ export const ENDPOINTS = Object.freeze({
     bulkUpload: `${V1}/admissionfess/bulk-upload`,
     update: (id) => `${V1}/admissionfess/update/${id}`,
     remove: (id) => `${V1}/admissionfess/delete/${id}`,
+  },
+
+  // Career Finder tests — backend src/modules/assessment.
+  assessments: {
+    list: `${V1}/assessments`,
+    take: (slug) => `${V1}/assessments/${encodeURIComponent(slug)}`,
+    submit: (slug) => `${V1}/assessments/${encodeURIComponent(slug)}/submit`,
+    myReports: `${V1}/assessments/reports/mine`,
+    report: (id) => `${V1}/assessments/reports/${id}`,
+    adminList: `${V1}/assessments/admin/list`,
+    adminCreate: `${V1}/assessments/admin`,
+    adminById: (id) => `${V1}/assessments/admin/${id}`,
+    adminAttempts: `${V1}/assessments/admin/attempts`,
+    adminAttempt: (id) => `${V1}/assessments/admin/attempts/${id}`,
+  },
+
+  // "Suggest me a university" questionnaire — backend src/modules/suggest.
+  suggest: {
+    options: `${V1}/suggest/options`,
+    submit: `${V1}/suggest`,
+    result: (code) => `${V1}/suggest/result/${encodeURIComponent(code)}`,
+    list: `${V1}/suggest`,
+    byId: (id) => `${V1}/suggest/${id}`,
   },
 
   callback: {
@@ -244,6 +268,8 @@ export const ENDPOINTS = Object.freeze({
     export: `${V1}/subscribers/export`,
     send: `${V1}/send`,
     analytics: `${V1}/newsletter/analytics`,
+    preview: `${V1}/newsletter/preview`,
+    sendTest: `${V1}/newsletter/send-test`,
   },
 
   content: {

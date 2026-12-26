@@ -3,7 +3,7 @@
 import Footer from "@/app/layout/Footer.jsx";
 import { useState, useMemo, useCallback } from "react";
 import api from "@/lib/api";
-import Image from "next/image";
+import PersonAvatar from "@/components/ui/PersonAvatar.jsx";
 import {
   Search,
   Star,
@@ -22,7 +22,6 @@ import { useRouter } from "next/navigation";
 import { ENDPOINTS } from "@/lib/api/endpoints.js";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
-const FALLBACK_AVATAR = "/images/default-avatar.png";
 const PAGE_SIZE = 6;
 
 // ─── Security helpers ─────────────────────────────────────────────────────────
@@ -106,7 +105,7 @@ function MentorCard({ mentor, onBook, onDetail }) {
       rawImage.startsWith("https://") ||
       rawImage.startsWith("/"))
       ? rawImage
-      : FALLBACK_AVATAR;
+      : "";
 
   return (
     <article
@@ -128,17 +127,7 @@ function MentorCard({ mentor, onBook, onDetail }) {
             background: "var(--cv-neutral-light)",
           }}
         >
-          <Image
-            src={imageSrc}
-            alt={`Photo of ${name}`}
-            fill
-            sizes="(max-width: 640px) 96px, (max-width: 768px) 112px, 128px"
-            className="object-contain"
-            loading="lazy"
-            onError={(e) => {
-              e.currentTarget.src = FALLBACK_AVATAR;
-            }}
-          />
+          <PersonAvatar src={imageSrc} name={name} sizes="(max-width: 640px) 96px, (max-width: 768px) 112px, 128px" className="object-contain" />
           {(mentor.isOnline || mentor.online === true) && (
             <span
               className="absolute top-2 left-2 w-3 h-3 bg-green-500 rounded-full border-2 border-white"

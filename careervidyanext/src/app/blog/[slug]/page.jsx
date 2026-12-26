@@ -82,7 +82,7 @@ export async function generateMetadata({ params }) {
     title: blog.seo?.meta_title || blog.title,
     description:
       blog.seo?.meta_desc ||
-      excerpt(blog.content?.find((b) => b?.type === "paragraph")?.text) ||
+      excerpt(blog.content?.find((b) => b?.type === "paragraph" || b?.type === "html")?.text) ||
       "Read the latest career and education insights on CareerVidya.",
     path: `/blog/${slug}`,
     image: blog.image?.url,

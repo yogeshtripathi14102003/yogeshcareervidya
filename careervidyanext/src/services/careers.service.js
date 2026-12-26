@@ -1,5 +1,6 @@
 import { ENDPOINTS } from "@/lib/api";
 import { http } from "./http.js";
+import { api } from "@/lib/api";
 
 const C = ENDPOINTS.careers;
 const T = ENDPOINTS.tickets;
@@ -20,6 +21,8 @@ export const applicationService = {
   apply: (formData) => http.upload(C.resume, formData),
   list: () => http.get(C.resume).then(list),
   remove: (id) => http.delete(`${C.resume}/${id}`),
+  /** The stored resume / document as a Blob (admin), for the in-page viewer. */
+  file: (id, field) => api.get(`${C.resume}/${id}/file/${field}`, { responseType: "blob" }).then((r) => r.data),
   setStatus: (id, status) => http.patch(`${C.resume}/${id}/status`, { status }),
   /** Changes status AND e-mails the applicant. */
   notify: (id, status, description) => http.patch(`${C.resume}/${id}/status`, { status, description, notify: true }),

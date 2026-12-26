@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect } from "react";
 import Image from "next/image";
 import { useIsGuest } from "@/features/auth/GuestOnly.jsx";
 
@@ -26,14 +26,14 @@ import AdmissionProcess from "@/app/course/AdmissionProcess.jsx";
 import SpecializationDetails from "@/app/course/SpecializationDetails.jsx";
 import CourseTestimonials from "@/app/course/CourseTestimonials.jsx";
 import PlacementSupport from "@/app/course/PlacementSupport.jsx";
-import CourseStickyNav from "@/app/course/CourseStickyNav.jsx";
-import Breadcrumbs from "@/components/seo/Breadcrumbs.jsx";
 import { absoluteUrl } from "@/lib/seo";
 import Link from "next/link";
 import UniversityFinder from "@/features/catalog/components/UniversityFinder.jsx";
 import CouponStrip from "@/features/catalog/components/CouponStrip.jsx";
 import RelatedBlogs from "@/features/catalog/components/RelatedBlogs.jsx";
-import { CourseCard } from "@/features/catalog/components/Cards.jsx";
+import { CourseCard, UniversityCard } from "@/features/catalog/components/Cards.jsx";
+import CourseHero from "@/features/catalog/components/CourseHero.jsx";
+import CourseSpecializations from "@/features/catalog/components/CourseSpecializations.jsx";
 import { Section } from "@/features/catalog/components/sections/SectionRenderer.jsx";
 import { hiddenBlocks, slotSections } from "@/features/catalog/blocks.js";
 
@@ -226,17 +226,17 @@ function buildCourseJsonLd(course, faqs) {
 // MAIN
 // ============================================================
 
-export default function CourseDetailClient({ course, graph }) {
+// preview: admin "how will it look" frame — no analytics, no popups.
+export default function CourseDetailClient({ course, graph, preview = false }) {
   // Admin page builder: hidden built-in blocks + custom sections placed between them.
   const hidden = hiddenBlocks(course?.layout);
   const slots = slotSections(course?.sections || [], course?.layout || [], "faq");
-  // Specialization name → its own page (from the connected catalog).
-  const specUrl = new Map((graph?.specializations || []).map((s) => [String(s.name).trim().toLowerCase(), s.url]));
   // ==========================================================
   // STATE
   // ==========================================================
 
-  const [activeTab, setActiveTab] = useState("all");
+  // Every section is always shown; the section bar scrolls to them.
+  const activeTab = "all";
   const isLoggedIn = !useIsGuest();
 
   // ==========================================================
@@ -249,6 +249,7 @@ export default function CourseDetailClient({ course, graph }) {
   // ==========================================================
 
   useEffect(() => {
+    if (preview) return;
     startCourseView({
       courseId: course?._id,
       courseSlug: course?.slug,
@@ -262,11 +263,7 @@ export default function CourseDetailClient({ course, graph }) {
   // TAB SCROLL
   // ==========================================================
 
-  useEffect(() => {
-    if (activeTab !== "all") {
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
-  }, [activeTab]);
+
 
   // ==========================================================
   // SIGNUP SKIP COURSES
@@ -313,35 +310,6 @@ export default function CourseDetailClient({ course, graph }) {
   // NAV SECTIONS
   // ==========================================================
 
-  const navSections = [
-    { id: "overview", label: "Overview", show: normalizedOverview?.length > 0 },
-    { id: "why-choose", label: "Why Choose", show: normalizedWhyChooseUs?.length > 0 },
-    { id: "universities", label: "Universities", show: (graph?.universities?.length || course?.universities?.length) > 0 },
-    { id: "admission", label: "Admission", show: course?.admissionProcess?.length > 0 },
-    { id: "syllabus", label: "Syllabus", show: course?.syllabus?.length > 0 },
-    {
-      id: "specializations",
-      label: "Specializations",
-      show:
-        course?.specializations?.length > 0 ||
-        course?.specializationDetails?.length > 0,
-    },
-    { id: "offered-courses", label: "Programs", show: course?.offeredCourses?.length > 0 },
-    { id: "eligibility", label: "Eligibility", show: course?.onlineEligibility?.length > 0 },
-    {
-      id: "fees",
-      label: "Fees",
-      show:
-        course?.feeStructureSidebar?.length > 0 ||
-        course?.detailedFees?.length > 0 ||
-        course?.emiOptions?.enabled ||
-        course?.scholarships?.length > 0,
-    },
-    { id: "jobs", label: "Careers", show: course?.jobOpportunities?.length > 0 },
-    { id: "placement", label: "Placement", show: !!course?.placementSupport },
-    { id: "testimonials", label: "Testimonials", show: course?.courseTestimonials?.length > 0 },
-    { id: "faq", label: "FAQs", show: safeFaqs.length > 0 },
-  ].filter((s) => s.show);
 
   // ==========================================================
   // SHOW SECTION
@@ -356,6 +324,7 @@ export default function CourseDetailClient({ course, graph }) {
 
   const shouldShowDetailSignup =
     activeTab === "all" &&
+    !preview &&
     !isLoggedIn &&
     !skipDetailSignupSlugs.includes(course?.slug);
 
@@ -384,11 +353,6 @@ export default function CourseDetailClient({ course, graph }) {
           STICKY COURSE NAVIGATION
       ====================================================== */}
 
-      <CourseStickyNav
-        sections={navSections}
-        activeTab={activeTab}
-        onTabChange={setActiveTab}
-      />
 
       {/* ======================================================
           GLOBAL COURSE CONTENT STYLES
@@ -419,17 +383,7 @@ export default function CourseDetailClient({ course, graph }) {
             BREADCRUMBS (SEO + UX)
         ==================================================== */}
 
-        <div className="mx-auto w-full max-w-[1800px] px-4 pt-3 sm:px-6 lg:px-8">
-          <Breadcrumbs
-            items={[
-              { name: "Courses", path: "/course" },
-              { name: course?.name, path: `/course/${course?.slug}` },
-            ]}
-          />
-          <h1 className="mt-2 text-xl font-extrabold leading-tight text-[var(--cv-primary)] sm:text-2xl md:text-3xl">
-            {course?.name}
-          </h1>
-        </div>
+        <CourseHero course={course} graph={graph} />
 
         {/* ====================================================
             COMMON COURSE CONTAINER
@@ -440,7 +394,7 @@ export default function CourseDetailClient({ course, graph }) {
               DETAIL SIGNUP
               ================================================== */}
 
-          {shouldShowDetailSignup && <Detailsignup />}
+          {shouldShowDetailSignup && <Detailsignup courseName={course?.name} universities={(graph?.universities?.length ? graph.universities : course?.universities) || []} />}
 
           {slot("start")}
           {/* ==================================================
@@ -551,6 +505,19 @@ export default function CourseDetailClient({ course, graph }) {
               ================================================== */}
 
           {showSection("universities") && (graph?.universities?.length || course?.universities?.length) > 0 && (
+            preview ? (
+              // Not live yet: show the universities chosen in the form.
+              <section id="universities" className="mx-auto w-full max-w-[1400px] py-8 lg:w-[90%]">
+                <h2 className="mb-4 text-2xl font-bold text-slate-900">Universities offering {course?.name}</h2>
+                <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {(course?.universities || []).map((u) => (
+                    <li key={String(u.universityId || u.slug)}>
+                      <UniversityCard showCompare={false} u={{ _id: u.universityId, name: u.name, slug: u.slug, image: u.universityImage, approvals: u.approvals, rating: u.rating, offering: { fees: u.courseFees, duration: u.duration, isTopRated: u.isTopRated, badgeText: u.badgeText } }} />
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ) : (
             <div className="-mx-4 sm:-mx-6 lg:-mx-8">
               <UniversityFinder
                 id="universities"
@@ -559,6 +526,7 @@ export default function CourseDetailClient({ course, graph }) {
                 subtitle="Compare fees, approvals and duration"
               />
             </div>
+            )
           )}
 
           {/* ==================================================
@@ -789,42 +757,11 @@ export default function CourseDetailClient({ course, graph }) {
 
          {showSection("specializations") && (
   <div id="specializations">
-    {Array.isArray(course?.specializations) &&
-      course.specializations.length > 0 && (
-        <section className="w-full py-8 md:py-10 bg-white">
-          {/* ✅ CONTAINER */}
-          <div className="max-w-[1800px] lg:w-[90%] mx-auto px-4 sm:px-6">
-            <h2 className="text-2xl font-bold mb-6 md:mb-8 text-[#002147]">
-              Top Specializations for {course?.name}
-            </h2>
-
-            {/* ✅ Max 4 columns */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
-              {course.specializations.map((sp, i) => {
-                const url = typeof sp === "string" ? specUrl.get(sp.trim().toLowerCase()) : null;
-                const Box = url ? Link : "div";
-                return (
-                <Box
-                  key={i}
-                  {...(url && { href: url })}
-                  className="flex items-center justify-between gap-3 bg-white p-4 rounded-xl shadow-sm border border-gray-200 hover:shadow-lg hover:border-[#1E90FF] transition-all"
-                >
-                  {/* Name — 2 lines tak */}
-                  <p className="text-gray-900 font-bold text-sm md:text-base leading-snug break-words line-clamp-2 flex-1 min-w-0">
-                    {typeof sp === "string" ? normalizeRichText(sp) : sp}
-                  </p>
-
-                  {/* Arrow — same row, right side */}
-                  <span className="flex-shrink-0 w-9 h-9 min-w-[36px] bg-[#1E90FF] text-white rounded-full flex justify-center items-center shadow-md" aria-hidden="true">
-                    →
-                  </span>
-                </Box>
-                );
-              })}
-            </div>
-          </div>
-        </section>
-      )}
+    <CourseSpecializations
+      courseName={course?.name}
+      specializations={graph?.specializations || []}
+      legacy={Array.isArray(course?.specializations) ? course.specializations : []}
+    />
 
     {course?.specializationDetails?.length > 0 && (
       <SpecializationDetails
@@ -1005,7 +942,7 @@ export default function CourseDetailClient({ course, graph }) {
       <Studentimageslider />
       <Getintuch />
       <Footer />
-      <DiscountPopup />
+      {!preview && <DiscountPopup />}
     </>
   );
 }

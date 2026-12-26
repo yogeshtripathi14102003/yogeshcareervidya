@@ -24,7 +24,7 @@ async function buildIndex() {
     Domain.find({ isActive: true }).select("name slug shortName keywords icon").sort({ order: 1 }).lean(),
     Course.find(PUBLISHED).select("name slug category duration domain aliases courseLogo specializations").lean(),
     University.find(PUBLISHED).select("name slug universityImage approvals aliases location rating").lean(),
-    Specialization.find(PUBLISHED).select("name slug course domain aliases skills").populate("course", "name slug category").lean(),
+    Specialization.find(PUBLISHED).select("name slug course domain aliases skills image").populate("course", "name slug category courseLogo").lean(),
     Blog.find().select("title slug category tags image createdAt related").sort({ createdAt: -1 }).lean(),
     Offering.aggregate([{ $match: { isActive: true } }, { $group: { _id: "$university", n: { $sum: 1 }, courses: { $addToSet: "$course" } } }]),
   ]);
@@ -36,8 +36,16 @@ async function buildIndex() {
   for (const c of courses) if (c.domain) coursesPerDomain[id(c.domain)] = (coursesPerDomain[id(c.domain)] || 0) + 1;
 
   const entries = [];
+  // Short forms from initials: "Lovely Professional University" → "lpu", "Banaras Hindu University" → "bhu".
+  const SKIP = new Set(["of", "and", "the", "in", "for", "online", "&"]);
+  const initials = (title) => {
+    const words = normText(String(title).replace(/\([^)]*\)/g, " ")).split(" ").filter(Boolean);
+    const all = words.map((w) => w[0]).join("");
+    const main = words.filter((w) => !SKIP.has(w)).map((w) => w[0]).join("");
+    return [...new Set([all, main])].filter((x) => x.length >= 2);
+  };
   const push = ({ aliases = [], ...e }) =>
-    entries.push({ ...e, t: normText(e.title), k: normText(e.keywords || ""), a: aliases.map(normText).filter(Boolean) });
+    entries.push({ ...e, t: normText(e.title), k: normText(e.keywords || ""), a: aliases.map(normText).filter(Boolean), ac: e.type === "university" || e.type === "domain" ? initials(e.title) : [] });
 
   for (const d of domains)
     push({
@@ -74,7 +82,7 @@ async function buildIndex() {
     const dom = domainById.get(id(s.domain || courseById.get(id(s.course))?.domain));
     push({
       type: "specialization", id: id(s), title: `${shortCourse(s.course.name)} in ${s.name}`, subtitle: [s.course.category, dom?.name].filter(Boolean).join(" · "),
-      url: `/course/${s.course.slug}/${s.slug}`, domain: dom?.slug || "", level: s.course.category || "",
+      url: `/course/${s.course.slug}/${s.slug}`, image: s.image || s.course.courseLogo?.url || "", domain: dom?.slug || "", level: s.course.category || "",
       keywords: [s.name, ...(s.aliases || []), ...(s.skills || []), longName(s.course.name)].join(" "),
       nameOnly: normText(s.name), aliases: s.aliases || [],
     });
@@ -96,41 +104,93 @@ async function buildIndex() {
 
 export const getIndex = () => cache.wrap("catalog:search-index", INDEX_TTL, buildIndex);
 
-// Levenshtein distance ≤ 1 (one typo), cheap check.
-const oneTypo = (a, b) => {
-  if (Math.abs(a.length - b.length) > 1) return false;
-  let i = 0, j = 0, edits = 0;
-  while (i < a.length && j < b.length) {
-    if (a[i] === b[j]) { i++; j++; continue; }
-    if (++edits > 1) return false;
-    if (a.length > b.length) i++;
-    else if (b.length > a.length) j++;
-    else { i++; j++; }
+// ── Matching ─────────────────────────────────────────────────────────
+// Goal: whatever letters someone types, something sensible comes back.
+
+/** Edit distance with swaps ("amtiy" → "amity" = 1), stops early past max. */
+const editDistance = (a, b, max = 2) => {
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  const prev2 = new Array(b.length + 1).fill(0);
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    let best = i;
+    for (let j = 1; j <= b.length; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      let v = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) v = Math.min(v, prev2[j - 2] + 1);
+      cur[j] = v;
+      if (v < best) best = v;
+    }
+    if (best > max) return max + 1;
+    prev2.splice(0, prev2.length, ...prev);
+    prev = cur;
   }
-  return edits + (a.length - i) + (b.length - j) <= 1;
+  return prev[b.length];
+};
+const allowedTypos = (n) => (n >= 7 ? 2 : n >= 3 ? 1 : 0);
+/** Letters in order: "mngmnt" ⊂ "management", "bba" ⊂ "bachelorbusinessadmin". */
+const inOrder = (needle, hay) => {
+  let i = 0;
+  for (let j = 0; j < hay.length && i < needle.length; j++) if (hay[j] === needle[i]) i++;
+  return i === needle.length;
+};
+/** How well one typed word matches one indexed word (0 – 1). */
+const tokenScore = (tok, words, hay) => {
+  let best = 0;
+  const max = allowedTypos(tok.length);
+  for (const w of words) {
+    if (!w) continue;
+    if (w === tok) return 1;
+    if (w.startsWith(tok)) { best = Math.max(best, 0.95); continue; }
+    if (tok.length >= 2 && w.includes(tok)) best = Math.max(best, 0.75);
+    if (max) {
+      // typo in a whole word, or in the part typed so far ("managm" vs "managing")
+      if (editDistance(tok, w, max) <= max) best = Math.max(best, 0.7);
+      else if (w.length > tok.length && editDistance(tok, w.slice(0, tok.length), max) <= max) best = Math.max(best, 0.6);
+    }
+    if (tok.length >= 3 && w[0] === tok[0] && inOrder(tok, w)) best = Math.max(best, 0.5);
+  }
+  if (!best && tok.length >= 3 && hay.includes(tok)) best = 0.5;
+  return best;
+};
+const trigrams = (s) => {
+  const p = `  ${s} `;
+  const out = new Set();
+  for (let i = 0; i < p.length - 2; i++) out.add(p.slice(i, i + 3));
+  return out;
+};
+/** Rough similarity 0 – 1, used only when nothing else matched. */
+const similarity = (q, text) => {
+  const A = trigrams(q), B = trigrams(text);
+  let common = 0;
+  for (const g of A) if (B.has(g)) common++;
+  return common / Math.max(1, Math.min(A.size, B.size + 2));
 };
 
 const score = (e, q, tokens) => {
   const t = e.t;
   const name = e.nameOnly || t;
+  const qc = q.replace(/ /g, "");
   let s = 0;
   if (t === q || name === q) s = 100;
   else if (e.a?.includes(q)) s = 95; // "mba" = alias of "Online MBA"
+  else if (q.length >= 2 && !q.includes(" ") && e.ac?.includes(q)) s = 90; // "lpu", "bhu"
   else if (t.startsWith(q) || name.startsWith(q)) s = 85;
-  else if (` ${t}`.includes(` ${q}`)) s = 70;
-  else if (t.includes(q)) s = 55;
+  else if (` ${t}`.includes(` ${q}`) || e.a?.some((x) => x.startsWith(q))) s = 70;
+  else if (t.includes(q)) s = 58;
+  else if (qc.length >= 3 && (t.replace(/ /g, "").includes(qc) || e.a?.some((x) => x.replace(/ /g, "").includes(qc)))) s = 55; // "onlinemba"
   else {
-    const hay = `${t} ${e.k}`;
+    const hay = `${t} ${e.k} ${(e.a || []).join(" ")}`;
     const words = hay.split(" ");
-    let found = 0, typo = 0;
+    let sum = 0, hit = 0;
     for (const tok of tokens) {
-      if (words.some((w) => w.startsWith(tok))) found++;
-      else if (tok.length >= 4 && words.some((w) => oneTypo(w, tok))) typo++;
-      else if (hay.includes(tok)) found += 0.5;
+      const v = tokenScore(tok, words, hay);
+      sum += v;
+      if (v) hit++;
     }
-    const all = found + typo;
-    if (all >= tokens.length) s = typo ? 30 : 42;
-    else if (tokens.length > 2 && all >= tokens.length - 1) s = 20;
+    const need = tokens.length <= 2 ? tokens.length : Math.ceil(tokens.length * 0.6);
+    if (hit >= need) s = 15 + 35 * (sum / tokens.length);
   }
   if (!s) return 0;
   const shortBonus = Math.max(0, 20 - Math.max(0, t.length - q.length)) / 5; // closer length = better match
@@ -139,7 +199,7 @@ const score = (e, q, tokens) => {
 
 const inDomain = (e, domain) => !domain || e.domain === domain || (e.domains || []).includes(domain);
 
-const view = ({ t, k, a, nameOnly, popularity, ...e }) => e;
+const view = ({ t, k, a, ac, nameOnly, popularity, ...e }) => e;
 
 /**
  * search({ q, type, domain, limit }) → { query, total, counts, results, groups }
@@ -150,6 +210,7 @@ export async function search({ q = "", type, domain, limit = 20, perGroup = 6 } 
   const nq = normText(q);
   const tokens = nq.split(" ").filter(Boolean);
   let hits;
+  let approximate = false;
   if (!nq) {
     // No text: browse (by domain), most popular first.
     // Browsing (by domain): courses first, then universities by how much they offer, then the rest.
@@ -157,6 +218,17 @@ export async function search({ q = "", type, domain, limit = 20, perGroup = 6 } 
     hits = index.filter((e) => e.type !== "blog" || domain).map((e) => ({ e, s: ORDER[e.type] + (e.popularity || 0) }));
   } else {
     hits = index.map((e) => ({ e, s: score(e, nq, tokens) })).filter((h) => h.s > 0);
+    // Nothing matched (heavy typos, odd letters): show the closest titles anyway.
+    if (!hits.filter((h) => inDomain(h.e, domain)).length) {
+      approximate = true;
+      hits = index
+        .map((e) => ({ e, s: Math.max(similarity(nq, e.t), ...(e.a || []).map((x) => similarity(nq, x))) * 10 + (TYPE_BOOST[e.type] || 0) / 10 }))
+        .filter((h) => h.s >= 1.5)
+        .sort((x, y) => y.s - x.s)
+        .slice(0, 30);
+      // Still nothing (e.g. "zz"): popular courses and universities, so the box is never empty.
+      if (!hits.length) hits = index.filter((e) => e.type === "course" || e.type === "university").map((e) => ({ e, s: (e.type === "course" ? 100 : 0) + (e.popularity || 0) }));
+    }
   }
   hits = hits.filter((h) => inDomain(h.e, domain)).sort((a, b) => b.s - a.s || a.e.title.localeCompare(b.e.title));
 
@@ -169,6 +241,7 @@ export async function search({ q = "", type, domain, limit = 20, perGroup = 6 } 
   const pool = type ? hits.filter((h) => h.e.type === type) : hits;
   return {
     query: q,
+    approximate, // true = no direct match; these are the closest results
     total: hits.length,
     counts,
     results: pool.slice(0, limit).map((h) => view(h.e)),
@@ -178,7 +251,7 @@ export async function search({ q = "", type, domain, limit = 20, perGroup = 6 } 
 
 /** Typeahead for the header search box: a few of each, best first. */
 export async function suggest({ q = "", domain, limit = 8 } = {}) {
-  const { results, counts } = await search({ q, domain, limit: 40 });
+  const { results, counts, approximate } = await search({ q, domain, limit: 40 });
   const perType = {};
   const out = [];
   for (const r of results) {
@@ -186,5 +259,5 @@ export async function suggest({ q = "", domain, limit = 8 } = {}) {
     if (perType[r.type] <= 4) out.push(r);
     if (out.length >= limit) break;
   }
-  return { query: q, counts, results: out };
+  return { query: q, approximate, counts, results: out };
 }

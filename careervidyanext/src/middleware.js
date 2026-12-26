@@ -40,7 +40,8 @@ export function middleware(request) {
   // refreshToken is httpOnly (can't be forged by page JS); userRole only picks
   // the section — the backend checks permissions on every API call.
   const hasSession = !!request.cookies.get("refreshToken")?.value;
-  const role = request.cookies.get("userRole")?.value;
+  const rawRole = request.cookies.get("userRole")?.value;
+  const role = rawRole === "student" ? "user" : rawRole; // old role name for normal users
 
   if (LOGIN_PAGES.includes(pathname) && hasSession && role) {
     return NextResponse.redirect(new URL(dashboardFor(role), request.url));

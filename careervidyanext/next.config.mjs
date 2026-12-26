@@ -1,4 +1,30 @@
 /** @type {import('next').NextConfig} */
+// One policy for the whole site. frame-ancestors differs only for /preview/* (admin preview
+// frames, allowed inside our own admin panel). frame-src allows blob: for the in-page
+// resume / PDF viewer.
+const csp = (frameAncestors) =>
+  [
+              "default-src 'self'",
+
+              "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdnjs.cloudflare.com https://www.googletagmanager.com https://*.googletagmanager.com https://tagmanager.google.com https://www.google-analytics.com",
+
+              "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://tagmanager.google.com",
+
+              "font-src 'self' https://fonts.gstatic.com data:",
+
+              "img-src 'self' data: blob: https://res.cloudinary.com https://images.unsplash.com https://upload.wikimedia.org https://www.google-analytics.com https://www.googletagmanager.com https://*.googletagmanager.com https://*.google-analytics.com https://ssl.gstatic.com https://www.gstatic.com https://www.google.com https://www.google.co.in",
+
+              "connect-src 'self' https://www.googletagmanager.com https://www.google-analytics.com https://region1.google-analytics.com https://analytics.google.com https://*.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://stats.g.doubleclick.net",
+
+              "frame-src 'self' blob: https://www.googletagmanager.com https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com",
+
+              `frame-ancestors ${frameAncestors}`,
+
+              "base-uri 'self'",
+
+              "object-src 'none'",
+            ].join("; ");
+
 const nextConfig = {
   
   poweredByHeader: false,
@@ -51,30 +77,15 @@ const nextConfig = {
             key: "Permissions-Policy",
             value: "camera=(), microphone=(), geolocation=()",
           },
-          {
-            key: "Content-Security-Policy",
-            value: [
-              "default-src 'self'",
-
-              "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdnjs.cloudflare.com https://www.googletagmanager.com https://www.google-analytics.com",
-
-              "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-
-              "font-src 'self' https://fonts.gstatic.com data:",
-
-              "img-src 'self' data: blob: https://res.cloudinary.com https://images.unsplash.com https://upload.wikimedia.org https://www.google-analytics.com https://www.googletagmanager.com",
-
-              "connect-src 'self' https://www.googletagmanager.com https://www.google-analytics.com https://region1.google-analytics.com https://analytics.google.com",
-
-              "frame-src 'self' https://www.googletagmanager.com https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com",
-
-              "frame-ancestors 'none'",
-
-              "base-uri 'self'",
-
-              "object-src 'none'",
-            ].join("; "),
-          },
+          { key: "Content-Security-Policy", value: csp("'none'") },
+        ],
+      },
+      {
+        // Admin page preview: may be shown inside our own admin panel only.
+        source: "/preview/:path*",
+        headers: [
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          { key: "Content-Security-Policy", value: csp("'self'") },
         ],
       },
     ];
@@ -114,7 +125,7 @@ const nextConfig = {
 
     // Everything the browser needs from the backend goes through this site's
     // own domain, so the backend address is never visible in the browser.
-    // (In production nginx serves these paths directly; see deploy/nginx/nginx.conf.)
+    // (In production nginx serves these paths directly; see deploy/nginx/host/careervidya.conf.)
     return [
       { source: "/api/v1/:path*", destination: `${apiUrl}/api/v1/:path*` },
       { source: "/uploads/:path*", destination: `${apiUrl}/uploads/:path*` },

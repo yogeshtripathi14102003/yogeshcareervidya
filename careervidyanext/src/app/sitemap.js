@@ -1,8 +1,8 @@
 import { ENDPOINTS } from "@/lib/api/endpoints.js";
 import { SITE, SITEMAP_PATHS } from "@/config/seo";
+import { API_URL } from "@/lib/api/apiUrl.js";
 
 const SITE_URL = SITE.url;
-const API_URL = process.env.API_URL;
 
 // Fetches every page of a paginated list endpoint, up to a safety cap, and
 // never throws — a slow/broken backend section just means fewer sitemap

@@ -55,6 +55,19 @@ const deleteFromCloudinary = async (public_id) => {
 
 };
 
+/* ================= EDITOR IMAGE UPLOAD ================= */
+// The multer storage has already put the file on Cloudinary: hand back its URL
+// so the editor can place the image wherever the cursor is.
+export const uploadBlogImage = (req, res) => {
+  if (!req.file) {
+    return res.status(400).json({ success: false, message: "Please choose an image" });
+  }
+  res.status(201).json({
+    success: true,
+    data: { url: req.file.path, public_id: req.file.filename },
+  });
+};
+
 /* ================= CREATE BLOG ================= */
 
 export const createBlog = async (req, res) => {
@@ -210,8 +223,9 @@ export const updateBlog = async (req, res) => {
 
       }
 
+      // keep the author fields sent with this save (name, bio…), only swap the photo
       updates.author = {
-        ...existingBlog.author,
+        ...(updates.author?.toObject ? updates.author.toObject() : updates.author || {}),
         profile_img: await uploadToCloudinary(
           req.files.authorImage[0].path,
           "blogs/authors"

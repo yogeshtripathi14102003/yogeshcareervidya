@@ -11,6 +11,7 @@ import { z } from "zod";
 // APP_ENV picks the file, so each environment has its own database and keys:
 //   local      → .env.local       (npm run dev on a laptop — local MongoDB)
 //   docker     → .env.docker      (docker compose — the compose MongoDB container)
+//   staging    → .env.staging     (testing site on the server — its own careervidya_staging database)
 //   production → .env.production  (live server — Atlas)
 // Real environment variables (docker env_file, CI) always win over the files;
 // .env is only a fallback for older setups.
@@ -33,7 +34,7 @@ const optional = z
 
 const schema = z.object({
   NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
-  APP_ENV: z.enum(["local", "docker", "production", "test"]).default("local"),
+  APP_ENV: z.enum(["local", "docker", "staging", "production", "test"]).default("local"),
   ALLOW_LIVE_DB: bool(false), // only for a deliberate one-off (e.g. copying live data to local)
   PORT: z.coerce.number().int().positive().default(8080),
 
@@ -84,6 +85,9 @@ const schema = z.object({
   // Misc
   LOG_LEVEL: z.enum(["error", "warn", "info", "debug"]).default("info"),
   MESSAGING_DRY_RUN: bool(false), // true = log messages instead of sending (dev/testing)
+  // Staging only: comma-separated emails/phones of the team. Messages go out only to these;
+  // everyone else (real students in the copied data) gets a dry run. Ignored on live.
+  MESSAGING_ALLOWLIST: optional,
   FRONTEND_URL: optional,
   BACKEND_PUBLIC_URL: optional,
   ADMIN_NOTIFICATION_EMAIL: optional,
@@ -119,7 +123,19 @@ export const describeDb = (uri = "") => {
 };
 
 const db = describeDb(raw.MONGODB);
-if (raw.APP_ENV !== "production" && db.kind === "atlas" && !raw.ALLOW_LIVE_DB) {
+// Staging may use Atlas, but only a database whose name says "staging", and it must never
+// message real students: either dry-run everything or allow only the team's own addresses.
+if (raw.APP_ENV === "staging") {
+  if (db.kind === "atlas" && !/staging/i.test(db.name)) {
+    console.error(`❌ APP_ENV=staging must use a staging database (name containing "staging"), not ${db.name}.`);
+    process.exit(1);
+  }
+  if (!raw.MESSAGING_DRY_RUN && !raw.MESSAGING_ALLOWLIST) {
+    console.error("❌ APP_ENV=staging needs MESSAGING_DRY_RUN=true or MESSAGING_ALLOWLIST=<team emails/phones>, so real students are never messaged.");
+    process.exit(1);
+  }
+}
+if (raw.APP_ENV !== "production" && raw.APP_ENV !== "staging" && db.kind === "atlas" && !raw.ALLOW_LIVE_DB) {
   console.error(
     `❌ APP_ENV=${raw.APP_ENV} is pointing at the LIVE database (${db.host}).\n` +
       `   Refusing to start so local testing can't change live data.\n` +
@@ -146,6 +162,9 @@ export const env = Object.freeze({
   isDev: raw.NODE_ENV === "development",
   db, // { kind, host, name, label } — never contains the password
   corsOrigins: raw.CORS_ORIGINS.split(",").map((o) => o.trim()).filter(Boolean),
+  messagingAllowlist: raw.APP_ENV === "staging" && raw.MESSAGING_ALLOWLIST
+    ? raw.MESSAGING_ALLOWLIST.split(",").map((v) => v.trim().toLowerCase()).filter(Boolean)
+    : null,
   twilio: {
     sid: raw.TWILIO_SID,
     token: raw.TWILIO_AUTH_TOKEN,

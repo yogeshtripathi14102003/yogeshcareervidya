@@ -1,6 +1,5 @@
 "use client";
-import { useState } from "react";
-import Image from "next/image";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { X, Search, ChevronDown, ChevronRight, PhoneCall, LogOut, Briefcase, Phone } from "lucide-react";
@@ -11,13 +10,26 @@ import { useLockBodyScroll } from "@/hooks/useDisclosure.js";
 import { dashboardLabel } from "./UserMenu.jsx";
 import PreferenceControls from "./PreferenceControls.jsx";
 import { useT } from "@/context/PreferencesContext.jsx";
+import MobileCatalogMenu from "@/features/catalog/components/MobileCatalogMenu.jsx";
+
+// These two open the live catalog drill-down (same data as the desktop mega menus).
+const CATALOG_VIEWS = { courses: "programs", universities: "universities" };
 
 export default function MobileSidebar({ open, onClose, onLogin }) {
   const [openSection, setOpenSection] = useState(null); // one accordion at a time
+  const [view, setView] = useState(null); // "programs" | "universities" while drilling into the catalog
+  const [cameBack, setCameBack] = useState(false); // main menu slides in from the left after "Back"
   const pathname = usePathname();
   const { user, role, dashboardPath, logout } = useAuth();
   useLockBodyScroll(open);
   const t = useT();
+
+  useEffect(() => {
+    if (!open) {
+      setView(null);
+      setCameBack(false);
+    }
+  }, [open]);
 
   const isActive = (href) => pathname === href;
   const initial = (user?.name || "U").trim().charAt(0).toUpperCase();
@@ -30,16 +42,20 @@ export default function MobileSidebar({ open, onClose, onLogin }) {
         aria-hidden={!open}
         aria-label={t("Open menu")}
       >
-        <div className="sidebar-header">
-          <Link href="/" onClick={onClose}>
-            <Image src={SITE.logo.src} alt={SITE.logo.alt} width={SITE.logo.width} height={SITE.logo.height} className="sidebar-logo" />
-          </Link>
-          <button type="button" onClick={onClose} className="sidebar-close" aria-label={t("Close menu")}>
-            <X size={20} />
-          </button>
-        </div>
+        {!view && (
+          <div className="sidebar-header">
+            <span className="sidebar-title">{t("Menu")}</span>
+            <button type="button" onClick={onClose} className="sidebar-close" aria-label={t("Close menu")}>
+              <X size={20} />
+            </button>
+          </div>
+        )}
 
         <div className="sidebar-body">
+          {view ? (
+            <MobileCatalogMenu key={view} mode={view} onBack={() => { setCameBack(true); setView(null); }} onNavigate={onClose} onClose={onClose} />
+          ) : (
+          <div className={cameBack ? "cv-slide-back" : ""}>
           {user && (
             <Link href={dashboardPath} className="sidebar-user-card" onClick={onClose}>
               <span className="sidebar-avatar">{initial}</span>
@@ -66,6 +82,17 @@ export default function MobileSidebar({ open, onClose, onLogin }) {
           <p className="sidebar-label">{t("Browse")}</p>
           {MOBILE_SECTIONS.map(({ key, label, icon: Icon, items, viewAll }) => {
             const isOpen = openSection === key;
+            if (CATALOG_VIEWS[key]) {
+              return (
+                <div key={key} className="sidebar-accordion">
+                  <button type="button" className="sidebar-accordion-trigger" onClick={() => setView(CATALOG_VIEWS[key])} aria-haspopup="true">
+                    <span className="sidebar-accordion-icon"><Icon size={17} /></span>
+                    <span className="sidebar-accordion-label">{t(label)}</span>
+                    <ChevronRight size={16} className="sidebar-accordion-chevron" />
+                  </button>
+                </div>
+              );
+            }
             return (
               <div key={key} className={`sidebar-accordion ${isOpen ? "is-open" : ""}`}>
                 <button type="button" className="sidebar-accordion-trigger" onClick={() => setOpenSection(isOpen ? null : key)} aria-expanded={isOpen}>
@@ -105,6 +132,8 @@ export default function MobileSidebar({ open, onClose, onLogin }) {
             <span className="sidebar-accordion-icon"><Phone size={17} /></span>
             {t("Call {phone}", { phone: SITE.phones.newStudent.display })}
           </a>
+          </div>
+          )}
         </div>
 
         <div className="sidebar-footer">

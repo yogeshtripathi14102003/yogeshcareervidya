@@ -6,11 +6,12 @@
 // The server checks the code again when the account is created.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useFormContext, useWatch } from "react-hook-form";
-import { BadgePercent, Check, Loader2, TicketPercent, X } from "lucide-react";
+import { BadgePercent, Check, ChevronRight, Loader2, TicketPercent, X } from "lucide-react";
 import { useT } from "@/context/PreferencesContext.jsx";
 import { useApiQuery } from "@/hooks";
 import { getErrorMessage } from "@/lib/api";
 import { couponService } from "@/services";
+import CouponDrawer from "./CouponDrawer.jsx";
 
 const fmtDate = (d) => (d ? new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" }) : "");
 const same = (a, b) => String(a || "").trim().toLowerCase() === String(b || "").trim().toLowerCase();
@@ -21,6 +22,7 @@ export default function CouponField({ courseId, courses = [], className = "" }) 
   const [course, university, code] = useWatch({ control, name: ["course", "university", "couponCode"] });
   const [input, setInput] = useState(code || "");
   const [state, setState] = useState({ status: "idle", coupon: null, message: "" });
+  const [drawer, setDrawer] = useState(false);
   const applying = useRef(false);
 
   const apply = useCallback(
@@ -75,18 +77,18 @@ export default function CouponField({ courseId, courses = [], className = "" }) 
   }, [course, university, state, remove, t]);
 
   // Coupons on offer for the chosen course + university.
-  const showSuggestions = state.status !== "applied" && !!courseId && !!university;
+  const showSuggestions = state.status !== "applied" && !!courseId;
   const suggestions = useApiQuery(
-    ["coupons", "public", courseId, university],
-    () => couponService.public({ course: courseId, university, limit: 5 }).then((r) => r?.data || []),
+    ["coupons", "public", courseId, university || ""],
+    () => couponService.public({ course: courseId, ...(university && { university }), limit: 5 }).then((r) => r?.data || []),
     { enabled: showSuggestions, staleTime: 60 * 1000 }
   );
 
   const c = state.coupon;
   return (
-    <div className={`rounded-xl border border-dashed border-orange-300 bg-orange-50/50 p-3 ${className}`}>
-      <label htmlFor="cv-coupon" className="mb-1.5 flex items-center gap-1.5 text-sm font-medium text-slate-700">
-        <TicketPercent size={15} className="text-orange-600" /> {t("Coupon code")} <span className="text-xs font-normal text-slate-400">({t("optional")})</span>
+    <div className={`relative rounded-xl border border-dashed border-orange-300 bg-white px-3 pb-2.5 pt-3.5 ${className}`}>
+      <label htmlFor="cv-coupon" className="absolute -top-[9px] left-3 z-[2] m-0 flex items-center gap-1 bg-white px-1.5 text-[11px] font-semibold leading-[16px] text-[var(--cv-accent-dark,#c2410c)]">
+        <TicketPercent size={13} /> {t("Coupon")} <span className="font-normal text-slate-400">({t("optional")})</span>
       </label>
 
       {state.status === "applied" && c ? (
@@ -125,7 +127,7 @@ export default function CouponField({ courseId, courses = [], className = "" }) 
               }}
               placeholder={t("e.g. CV7K2M9Q")}
               autoComplete="off"
-              className="h-10 min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-3 font-mono text-sm uppercase tracking-wider outline-none focus:border-[var(--cv-primary)] focus:ring-2 focus:ring-[var(--cv-primary)]/15"
+              className="!h-10 min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-3 font-mono text-sm uppercase tracking-wider outline-none focus:border-[var(--cv-primary)] focus:ring-2 focus:ring-[var(--cv-primary)]/15"
             />
             <button
               type="button"
@@ -137,10 +139,15 @@ export default function CouponField({ courseId, courses = [], className = "" }) 
             </button>
           </div>
           {state.message && <p className="mt-1.5 text-xs font-medium text-rose-600" role="alert">{state.message}</p>}
+          <div className="mt-1.5 flex justify-end">
+            <button type="button" onClick={() => setDrawer(true)} className="inline-flex items-center gap-0.5 text-xs font-semibold text-[var(--cv-primary)] underline-offset-2 hover:underline">
+              {t("View all coupons")} <ChevronRight size={13} aria-hidden="true" />
+            </button>
+          </div>
 
           {showSuggestions && (suggestions.data || []).length > 0 && (
             <div className="mt-2">
-              <p className="mb-1 text-[11px] font-semibold text-slate-500">{t("Coupons available for this course & university")}</p>
+              <p className="mb-1 text-[11px] font-semibold text-slate-500">{t("Coupons available for this course")}</p>
               <div className="flex flex-wrap gap-1.5">
                 {suggestions.data.map((s) => (
                   <button
@@ -157,6 +164,7 @@ export default function CouponField({ courseId, courses = [], className = "" }) 
           )}
         </>
       )}
+      <CouponDrawer open={drawer} onClose={() => setDrawer(false)} courseId={courseId} courseName={course} onApply={apply} />
     </div>
   );
 }

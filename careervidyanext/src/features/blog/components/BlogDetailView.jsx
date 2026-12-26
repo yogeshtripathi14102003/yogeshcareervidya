@@ -9,6 +9,8 @@ import Blogget from "@/app/components/Blogget.jsx";
 
 import { useBlogDetail } from "../hooks/useBlogDetail.js";
 import { estimateReadingTime } from "../services/blogService.js";
+import { cleanEditorHtml } from "../utils/blocksToHtml.js";
+import "./blog-content.css";
 
 const safeImage = (url) => url || "/placeholder.jpg";
 
@@ -115,7 +117,7 @@ const RichTextContent = ({
 
         ${className}
       `}
-      dangerouslySetInnerHTML={{ __html: html }}
+      dangerouslySetInnerHTML={{ __html: cleanEditorHtml(html) }}
     />
   );
 };
@@ -377,6 +379,19 @@ export default function BlogDetailView({
                   >
                     {blog.content?.map((block, i) => {
                       if (!block) return null;
+
+                      /* ===========================================
+                         FULL POST (single rich-text body from the editor)
+                      ============================================ */
+                      if (block.type === "html") {
+                        return (
+                          <div
+                            key={i}
+                            className="cv-blog-content"
+                            dangerouslySetInnerHTML={{ __html: cleanEditorHtml(block.text) }}
+                          />
+                        );
+                      }
 
                       /* ===========================================
                          HEADING

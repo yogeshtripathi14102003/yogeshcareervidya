@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useState } from "react";
 import Image from "next/image";
+import SearchBar from "@/features/catalog/components/SearchBar.jsx";
+import "@/app/layout/headr.css";
 
 export default function Header() {
   const [open, setOpen] = useState(false);
@@ -33,8 +35,9 @@ export default function Header() {
           <Link href="/contact-us" className="hover:text-blue-600">Contact</Link>
         </nav>
 
-        {/* CTA */}
-        <div className="hidden md:block">
+        {/* SEARCH + CTA */}
+        <div className="hidden md:flex items-center gap-3">
+          <SearchBar variant="header" placeholder="Search courses, universities…" />
           <Link
             href="/contact-us"
             className="bg-[#04458b] text-white px-5 py-2 rounded-lg text-sm font-semibold hover:bg-blue-700"
@@ -57,24 +60,22 @@ export default function Header() {
       {open && (
         <div className="md:hidden absolute top-full left-0 w-full bg-white border-t border-slate-200 shadow-lg">
           <div className="px-4 py-4 space-y-4">
+            <SearchBar variant="page" placeholder="Search courses, universities…" />
             <Link href="/" onClick={() => setOpen(false)} className="block">
               Home
             </Link>
-            <Link href="/about" onClick={() => setOpen(false)} className="block">
+            <Link href="/about-us" onClick={() => setOpen(false)} className="block">
               About
-            </Link>
-            <Link href="/services" onClick={() => setOpen(false)} className="block">
-              Services
             </Link>
             <Link href="/blog" onClick={() => setOpen(false)} className="block">
               Blog
             </Link>
-            <Link href="/contact" onClick={() => setOpen(false)} className="block">
+            <Link href="/contact-us" onClick={() => setOpen(false)} className="block">
               Contact
             </Link>
 
             <Link
-              href="/contact"
+              href="/contact-us"
               onClick={() => setOpen(false)}
               className="block text-center bg-blue-600 text-white py-2 rounded-lg font-semibold"
             >

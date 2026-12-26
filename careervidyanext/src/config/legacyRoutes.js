@@ -10,6 +10,8 @@ export const LEGACY_ROUTES = [
   ["/Counslerlogin/reset-password", "/counsellor-login/reset-password"],
   ["/admin/empmanagement/dashbord", "/admin/employees/dashboard"],
   ["/FindYour-Best-FitUniversity", "/find-your-best-fit-university"],
+  ["/suggest-me-an-university", "/find-your-best-fit-university"],
+  ["/suggest-me-a-university", "/find-your-best-fit-university"],
   ["/admin/CounselorLeaderboard", "/admin/counsellor-leaderboard"],
   ["/counselordashbord/myteam", "/counsellor-dashboard/my-team"],
   ["/admin/AdminDocumentcheck", "/admin/document-check"],

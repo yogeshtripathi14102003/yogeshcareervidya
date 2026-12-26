@@ -66,7 +66,8 @@ const extractNumericPrice = (feesString) => {
 const TABS_HEIGHT = 60;
 const SCROLL_OFFSET = TABS_HEIGHT + 20;
 
-export default function UniversityDetail({ initialData, graph }) {
+// preview: admin "how will it look" frame — no popups.
+export default function UniversityDetail({ initialData, graph, preview = false }) {
   const [data] = useState(initialData);
   // Admin page builder: hidden blocks + custom sections placed after a block.
   const hidden = hiddenBlocks(data?.layout);
@@ -445,9 +446,11 @@ export default function UniversityDetail({ initialData, graph }) {
                   className="mr-1"
                   aria-hidden="true"
                 />
-                <span className="!text-white font-bold text-base sm:text-lg">
-                  ({reviewsCount} Reviews)
-                </span>
+                {Number.isFinite(reviewsCount) && (
+                  <span className="!text-white font-bold text-base sm:text-lg">
+                    ({reviewsCount} Reviews)
+                  </span>
+                )}
               </div>
 
               <div className="mb-4 sm:mb-5">
@@ -746,10 +749,16 @@ export default function UniversityDetail({ initialData, graph }) {
                               {linkedOf(course).specializations.slice(0, 6).map((sp) => (
                                 <Link key={sp.slug} href={sp.url} className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] text-slate-700 hover:bg-[var(--cv-primary)]/10 hover:text-[var(--cv-primary)]">{sp.name}</Link>
                               ))}
-                              {linkedOf(course).specializations.length > 6 && <span className="px-1 text-[11px] text-slate-400">+{linkedOf(course).specializations.length - 6}</span>}
+                              {linkedOf(course).specializations.length > 6 && <Link href={`/course/${linkedOf(course).slug}#specializations`} className="px-1 text-[11px] font-semibold text-[var(--cv-primary)] hover:underline">+{linkedOf(course).specializations.length - 6} more</Link>}
                             </span>
                           )}
                         </span>
+                        <span className="flex shrink-0 items-center gap-2">
+                        {linkedOf(course) && (
+                          <Link href={`/course/${linkedOf(course).slug}`} aria-label={`${course.name} course details`} className="whitespace-nowrap rounded-full border border-slate-300 px-3 py-1.5 text-[10px] font-bold text-slate-700 hover:border-[var(--cv-primary)] hover:text-[var(--cv-primary)] sm:text-xs">
+                            Course details
+                          </Link>
+                        )}
                         <GuestOnly>
                         <button
                           onClick={() => openActionPopup("apply")}
@@ -773,6 +782,7 @@ export default function UniversityDetail({ initialData, graph }) {
                           <ChevronRight size={12} aria-hidden="true" />
                         </button>
                         </GuestOnly>
+                        </span>
                       </div>
                     </div>
                   ))}
@@ -945,7 +955,7 @@ export default function UniversityDetail({ initialData, graph }) {
 
       <UniversityReviewSection />
       <Footer />
-      <DiscountPopup />
+      {!preview && <DiscountPopup />}
     </>
   );
 }

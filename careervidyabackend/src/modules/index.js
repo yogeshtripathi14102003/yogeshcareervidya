@@ -44,6 +44,8 @@ import admission from "./admission/index.js";
 import specialization from "./specialization/index.js";
 import counselor from "./counselor/index.js";
 import manageTeam from "./manageTeam/index.js";
+import suggest from "./suggest/index.js";
+import assessment from "./assessment/index.js";
 import lead from "./lead/index.js";
 
 export const MODULES = [
@@ -52,6 +54,7 @@ export const MODULES = [
   // historical mount order (shared /api/v1 prefix)
   auth, team, analytics, leadAdmission, newsletter, course, university, review, blog,
   admission, specialization, counselor, manageTeam,
+  suggest, assessment,
   lead, // MUST stay last
 ];
 

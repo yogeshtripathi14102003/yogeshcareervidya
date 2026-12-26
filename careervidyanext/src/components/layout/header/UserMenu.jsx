@@ -26,9 +26,9 @@ export default function UserMenu({ onLogin }) {
 
   return (
     <div className="user-dropdown-container" ref={ref}>
-      <button type="button" className="user-dropdown-trigger" onClick={menu.toggle} aria-haspopup="menu" aria-expanded={menu.isOpen}>
+      <button type="button" className="user-dropdown-trigger" onClick={menu.toggle} aria-haspopup="menu" aria-expanded={menu.isOpen} title={user.name || undefined} aria-label={t("Hi, {name}", { name: user.name || "User" })}>
         <User size={16} />
-        {t("Hi, {name}", { name: user.name || "User" })}
+        <span className="cv-user-name">{t("Hi, {name}", { name: (user.name || "User").trim().split(/\s+/)[0] })}</span>
         <ChevronDown size={13} style={{ transform: menu.isOpen ? "rotate(180deg)" : "none", transition: "0.3s" }} />
       </button>
       {menu.isOpen && (

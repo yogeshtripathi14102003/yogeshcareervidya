@@ -24,8 +24,31 @@ import Comparenow from "@/app/top-universities/Comparenow.jsx";
 import api from "@/lib/api";
 import { assetUrl } from "@/lib/api/assets.js";
 import { ENDPOINTS } from "@/lib/api/endpoints.js";
+import { catalogService } from "@/services";
 
-const PAGE_STEP = 12;
+// Every university is listed (no "view more" paging).
+const PAGE_STEP = 1000;
+
+// Budget presets (total programme fee), checked on the server against the chosen course's fees.
+const BUDGETS = [
+  { key: "", label: "Any budget" },
+  { key: "0-50000", label: "Under ₹50K" },
+  { key: "0-100000", label: "Under ₹1 Lakh" },
+  { key: "0-200000", label: "Under ₹2 Lakh" },
+  { key: "0-300000", label: "Under ₹3 Lakh" },
+  { key: "300000-", label: "₹3 Lakh and above" },
+];
+
+/** Catalog filter (course / specialization / budget): every matching university id → its offering. */
+async function fetchCatalogMatches(params) {
+  const out = new Map();
+  for (let page = 1; page <= 10; page++) {
+    const res = await catalogService.universities({ ...params, limit: 60, page });
+    for (const u of res?.data || []) out.set(String(u._id), u.offering || null);
+    if (!res?.pagination || page >= res.pagination.totalPages) break;
+  }
+  return out;
+}
 
 /* ─────────────────────────────────────────────
    IMAGE URL HELPER
@@ -180,6 +203,39 @@ export default function UniversitiesClient({
   const [approval, setApproval] = useState("");
   const [minCourses, setMinCourses] = useState("");
   const [sortBy, setSortBy] = useState("recommended");
+  const [course, setCourse] = useState("");
+  const [specialization, setSpecialization] = useState("");
+  const [budget, setBudget] = useState("");
+
+  /* ───────── CATALOG FILTERS (course, specialization, budget) ───────── */
+  const { data: domains = [] } = useQuery({
+    queryKey: ["catalog", "domains"],
+    queryFn: () => catalogService.domains(),
+    staleTime: 5 * 60 * 1000,
+  });
+  const { data: courseSpecs } = useQuery({
+    queryKey: ["catalog", "specializations", course],
+    queryFn: () => catalogService.specializations({ course, limit: 100 }),
+    enabled: Boolean(course),
+    staleTime: 5 * 60 * 1000,
+  });
+  const catalogParams = useMemo(() => {
+    const [min, max] = (budget || "-").split("-");
+    return {
+      ...(course && { course }),
+      ...(course && specialization && { specialization }),
+      ...(min && { feeMin: min }),
+      ...(max && { feeMax: max }),
+    };
+  }, [course, specialization, budget]);
+  const catalogActive = Object.keys(catalogParams).length > 0;
+  const { data: catalogMatches } = useQuery({
+    queryKey: ["catalog", "university-ids", catalogParams],
+    queryFn: () => fetchCatalogMatches(catalogParams),
+    enabled: catalogActive,
+    staleTime: 60 * 1000,
+  });
+  const feeOf = useCallback((university) => catalogMatches?.get(String(university._id))?.fees?.amount ?? null, [catalogMatches]);
 
   const [showMobileFilter, setShowMobileFilter] =
     useState(false);
@@ -211,11 +267,14 @@ export default function UniversitiesClient({
     setApproval("");
     setMinCourses("");
     setSortBy("recommended");
+    setCourse("");
+    setSpecialization("");
+    setBudget("");
     setDisplayLimit(PAGE_STEP);
   }, []);
 
   const hasActiveFilters = Boolean(
-    query.trim() || approval || minCourses
+    query.trim() || approval || minCourses || course || budget
   );
 
   /* ───────── APPROVAL OPTIONS ───────── */
@@ -256,6 +315,11 @@ export default function UniversitiesClient({
       );
     }
 
+    if (catalogActive) {
+      // Until the server answers, keep the current list instead of flashing an empty one.
+      if (catalogMatches) list = list.filter((university) => catalogMatches.has(String(university._id)));
+    }
+
     if (minCourses) {
       const minimum = Number(minCourses);
 
@@ -265,7 +329,15 @@ export default function UniversitiesClient({
       );
     }
 
-    if (sortBy === "courses") {
+    if ((sortBy === "fees-asc" || sortBy === "fees-desc") && course) {
+      const dir = sortBy === "fees-asc" ? 1 : -1;
+      list.sort((a, b) => {
+        const fa = feeOf(a), fb = feeOf(b);
+        if (fa == null) return 1;
+        if (fb == null) return -1;
+        return (fa - fb) * dir;
+      });
+    } else if (sortBy === "courses") {
       list.sort(
         (a, b) =>
           (b.courses?.length || 0) -
@@ -305,6 +377,10 @@ export default function UniversitiesClient({
     approval,
     minCourses,
     sortBy,
+    catalogActive,
+    catalogMatches,
+    course,
+    feeOf,
   ]);
 
   /* ───────── VISIBLE UNIVERSITIES ───────── */
@@ -333,13 +409,6 @@ export default function UniversitiesClient({
   /* ───────── UNIVERSITY DETAILS ───────── */
   const handleDetailsClick = useCallback(
     (university) => {
-      if ((university.courses?.length || 0) < 3) {
-        alert(
-          "This university details are not available yet."
-        );
-        return;
-      }
-
       router.push(
         `/university/${encodeURIComponent(
           university.slug || university._id
@@ -454,6 +523,70 @@ export default function UniversitiesClient({
         </div>
       </div>
 
+      {/* Course */}
+      <FilterSelect
+        id={`${prefix}-course`}
+        label="Course"
+        value={course}
+        onChange={(value) => {
+          setCourse(value);
+          setSpecialization("");
+          if (!value && sortBy.startsWith("fees")) setSortBy("recommended");
+          resetLimit();
+        }}
+      >
+        <option value="">All Courses</option>
+        {domains
+          .filter((d) => d.courses?.length)
+          .map((d) => (
+            <optgroup key={d.slug} label={d.name}>
+              {d.courses.map((c) => (
+                <option key={c.slug} value={c.slug}>
+                  {c.name}
+                  {c.universities ? ` (${c.universities})` : ""}
+                </option>
+              ))}
+            </optgroup>
+          ))}
+      </FilterSelect>
+
+      {/* Specialization (of the chosen course) */}
+      {course && (courseSpecs?.data || []).length > 0 && (
+        <FilterSelect
+          id={`${prefix}-specialization`}
+          label="Specialization"
+          value={specialization}
+          onChange={(value) => {
+            setSpecialization(value);
+            resetLimit();
+          }}
+        >
+          <option value="">All Specializations</option>
+          {courseSpecs.data.map((sp) => (
+            <option key={sp._id} value={sp.slug}>
+              {sp.name}
+            </option>
+          ))}
+        </FilterSelect>
+      )}
+
+      {/* Budget */}
+      <FilterSelect
+        id={`${prefix}-budget`}
+        label="Budget (total fees)"
+        value={budget}
+        onChange={(value) => {
+          setBudget(value);
+          resetLimit();
+        }}
+      >
+        {BUDGETS.map((b) => (
+          <option key={b.key} value={b.key}>
+            {b.label}
+          </option>
+        ))}
+      </FilterSelect>
+
       {/* Approval */}
       <FilterSelect
         id={`${prefix}-approval`}
@@ -502,6 +635,8 @@ export default function UniversitiesClient({
         <option value="recommended">Recommended</option>
         <option value="courses">Most courses</option>
         <option value="name">Name (A–Z)</option>
+        {course && <option value="fees-asc">Fees: Low to High</option>}
+        {course && <option value="fees-desc">Fees: High to Low</option>}
       </FilterSelect>
     </div>
   );

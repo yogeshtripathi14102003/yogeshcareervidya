@@ -17,6 +17,7 @@ router.post("/", formLimiter, upload, validate({ body: v.createSchema }), ctrl.c
 // Admin
 router.get("/", ...guards.admin, ctrl.list);
 router.get("/:id", ...guards.admin, byId, ctrl.getById);
+router.get("/:id/file/:field", ...guards.admin, validate({ params: v.fileParams }), ctrl.file);
 router.put("/:id", ...guards.admin, byId, upload, validate({ body: v.updateSchema }), ctrl.update);
 router.patch("/:id/status", ...guards.admin, byId, validate({ body: v.statusSchema }), ctrl.setStatus);
 router.delete("/:id", ...guards.admin, byId, ctrl.remove);

@@ -1,8 +1,8 @@
 # Full stack: nginx (TLS) -> web (Next.js) + api (Express) -> redis (+ mongo locally).
 #   Local:  docker compose up --build            (root .env: APP_ENV=docker, COMPOSE_PROFILES=localdb)
 #           → API uses careervidyabackend/.env.docker and the "mongo" container below
-#   Server: CI/CD runs deploy/deploy.sh          (APP_ENV=production, no mongo container)
-#           → API uses careervidyabackend/.env.production (Atlas)
+#   Server: not this file. The live server runs deploy/compose.app.yml through
+#           deploy/deploy.sh (staging + blue-green live) — see docs/deployment.md
 # Secrets live only in those git-ignored files + the root .env. The API refuses to
 # start on the live Atlas database unless APP_ENV=production.
 name: careervidya

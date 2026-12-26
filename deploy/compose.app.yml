@@ -1,0 +1,45 @@
+# One copy of the app (api + web) on the live server. deploy/deploy.sh starts it as:
+#   cv-blue, cv-green  → careervidya.in (blue-green: one serves traffic, the other is standby)
+#   cv-staging         → staging.careervidya.in (testing)
+# Every value comes from deploy.sh; nothing here is secret. Ports listen on 127.0.0.1 only:
+# the server's own nginx is the only way in from the internet.
+services:
+  api:
+    image: ${API_IMAGE:?set API_IMAGE}
+    env_file: ${API_ENV_FILE:?set API_ENV_FILE}
+    environment:
+      APP_ENV: ${APP_ENV:?set APP_ENV}
+      NODE_ENV: production
+      PORT: "8080"
+      REDIS_URL: ${REDIS_URL:?set REDIS_URL}
+      DEPLOY_COLOR: ${DEPLOY_COLOR:-}
+      ACTIVE_COLOR_FILE: ${ACTIVE_COLOR_FILE:-}
+    ports:
+      - "127.0.0.1:${API_PORT:?set API_PORT}:8080"
+    volumes:
+      - ${UPLOADS_DIR:?set UPLOADS_DIR}:/app/uploads
+      - ${STATE_DIR:?set STATE_DIR}:/state:ro
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: ["no-new-privileges:true"]
+    stop_grace_period: 20s
+    networks: [default, cv-shared]
+
+  web:
+    image: ${WEB_IMAGE:?set WEB_IMAGE}
+    environment:
+      API_URL: http://api:8080
+      INTERNAL_API_URL: http://api:8080
+    ports:
+      - "127.0.0.1:${WEB_PORT:?set WEB_PORT}:3000"
+    depends_on: [api]
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    stop_grace_period: 20s
+    networks: [default]
+
+networks:
+  cv-shared:
+    external: true
+    name: cv-shared

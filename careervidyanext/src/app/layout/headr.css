@@ -1100,54 +1100,111 @@
 
 /* //  sanata css  */
 
-/* Santa animation inside MAIN HEADER */
+/* Main header stays on top while scrolling */
 .header-container {
   position: sticky;
   top: 0;
   isolation: isolate;
 }
 
-.santa-header-animation {
-  position: absolute;
-  top: 40%;
-  left: -90px;
-  transform: translateY(-50%);
-  z-index: 60;
-  pointer-events: none;
-  animation: santaMainHeaderMove 15s linear infinite;
-}
-
-.santa-header-animation img {
-  width: 70px;
-  height: 70px;
-  display: block;
-  object-fit: contain;
-  background: transparent;
-}
-
-/* Left to right movement */
-@keyframes santaMainHeaderMove {
-  from {
-    left: -90px;
-  }
-  to {
-    left: 100%;
-  }
-}
-
-/* Mobile */
-@media (max-width: 767px) {
-  .santa-header-animation img {
-    width: 42px;
-    height: 42px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .santa-header-animation {
-    display: none;
-  }
-}
-
 /* Language + text size block inside the mobile drawer */
 .sidebar-prefs { padding: 10px 4px 4px; }
+
+/* ================================================= */
+/* CATALOG MEGA MENUS (Explore Programs / Top Universities) — wide, centred under the header,
+   opened by JS (.is-open) so they close on navigation, Esc and leaving. */
+/* ================================================= */
+.nav-center > .mega-menu-wrap--wide { position: static; }
+.nav-center > .mega-menu-wrap--wide .mega-panel--wide {
+  top: 100% !important;
+  left: 50% !important;
+  right: auto !important;
+  width: min(1100px, calc(100vw - 32px));
+  max-width: none;
+  display: block;
+  overflow: visible;
+  transform: translateX(-50%) translateY(-6px) !important;
+}
+/* Invisible bridge so the pointer can travel from the menu label into the panel. */
+.nav-center > .mega-menu-wrap--wide .mega-panel--wide::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -18px;
+  height: 18px;
+}
+.nav-center > .mega-menu-wrap--wide:hover:not(.is-open) .mega-panel--wide { opacity: 0; visibility: hidden; }
+.nav-center > .mega-menu-wrap--wide.is-open .mega-panel--wide {
+  opacity: 1;
+  visibility: visible;
+  transform: translateX(-50%) translateY(0) !important;
+}
+.nav-center > .mega-menu-wrap--wide:not(.is-open) .chevron-icon { transform: none; }
+/* The header row never wraps; text inside the wide panels should. */
+.nav-center > .mega-menu-wrap--wide .mega-panel--wide { white-space: normal; }
+
+/* ================================================= */
+/* "AI-Powered · Compare in 2 mins" button (features/suggest/SuggestLauncher.jsx) */
+/* The menu is centred absolutely, so the right side has to stay narrow enough not to slide under it. */
+/* ================================================= */
+.cv-suggest-short { display: none; }
+@media (max-width: 1279px) {
+  .right-actions .cv-suggest-btn { display: none; }
+}
+@media (min-width: 1280px) and (max-width: 1365px) {
+  .cv-suggest-long { display: none; }
+  .cv-suggest-short { display: inline; }
+}
+/* Search box becomes its round icon until there is room for both. */
+@media (min-width: 1280px) and (max-width: 1599px) {
+  .right-actions .main-search-bar,
+  .right-actions .main-search-bar:hover { width: auto; height: auto; padding: 0; border: none; background: transparent; box-shadow: none; }
+  .right-actions .main-search-bar .main-search-input { display: none; }
+  .right-actions .main-search-bar .search-icon-btn { position: static; width: 36px; height: 36px; }
+}
+
+/* Phone menu: full screen on phones, 420px on tablets; levels slide in like an app
+   (features/catalog/components/MobileCatalogMenu.jsx). */
+.mobile-sidebar { width: min(420px, 100vw); max-width: none; right: calc(-1 * min(420px, 100vw) - 24px); }
+.mobile-sidebar.open { right: 0; }
+@media (max-width: 480px) {
+  .mobile-sidebar { width: 100vw; right: calc(-100vw - 24px); box-shadow: none; }
+}
+.mobile-sidebar .sidebar-body { overflow-x: hidden; }
+.sidebar-title { font-size: 17px; font-weight: 700; color: var(--cv-neutral-dark, #111827); }
+
+@keyframes cvSlideFwd { from { transform: translateX(48px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes cvSlideBack { from { transform: translateX(-48px); opacity: 0; } to { transform: none; opacity: 1; } }
+.cv-slide-fwd { animation: cvSlideFwd 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
+.cv-slide-back { animation: cvSlideBack 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
+@media (prefers-reduced-motion: reduce) {
+  .cv-slide-fwd, .cv-slide-back { animation: none; }
+}
+
+/* Phone bottom bar (components/layout/header/MobileBottomNav.jsx): leave room for it and lift
+   the floating WhatsApp / chat buttons above it. */
+@media (max-width: 1023px) {
+  body.has-bottom-nav { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+  body.has-bottom-nav .cv-float-wa { bottom: calc(80px + env(safe-area-inset-bottom)) !important; }
+  body.has-bottom-nav .cv-chat-fab { bottom: calc(80px + env(safe-area-inset-bottom)) !important; }
+  body.has-bottom-nav .cv-chat-teaser { bottom: calc(88px + env(safe-area-inset-bottom)) !important; }
+}
+@keyframes cvSheetUp { from { transform: translateY(100%); } to { transform: none; } }
+.cv-sheet-up { animation: cvSheetUp 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
+@media (prefers-reduced-motion: reduce) { .cv-sheet-up { animation: none; } }
+
+/* The side menu has its own bottom button: hide the bottom bar while the menu is open. */
+body:has(.mobile-sidebar-overlay.active) .cv-bottom-nav { display: none; }
+
+/* While a popup (query form, login/register) is open, nothing floats on top of it. */
+body:has([aria-modal="true"]) .cv-bottom-nav,
+body:has([aria-modal="true"]) .cv-float-wa,
+body:has([aria-modal="true"]) .cv-chat-fab,
+body:has([aria-modal="true"]) .cv-chat-teaser { display: none !important; }
+
+/* Logged-in "Hi, name" button: a long name must not push the header items into each other. */
+.user-dropdown-trigger .cv-user-name { max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 1439px) {
+  .user-dropdown-trigger .cv-user-name { display: none; }
+}

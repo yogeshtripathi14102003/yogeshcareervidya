@@ -60,8 +60,17 @@ const runStepForLeads = async (step, leads) => {
         }
       }
 
-      lead.firedAutomationSteps = [...(lead.firedAutomationSteps || []), String(step._id)];
-      await lead.save();
+      // Save only what this step changed. A full lead.save() re-validates the whole
+      // document, so one old/odd value on a lead made the save fail, the step was never
+      // marked as done, and the same alert went out again on every sweep.
+      const changes = {};
+      for (const key of ["assignedTo", "assignedToName", "assignedAt"]) {
+        if (lead.isModified(key)) changes[key] = lead[key];
+      }
+      await Lead.updateOne(
+        { _id: lead._id },
+        { ...(Object.keys(changes).length && { $set: changes }), $addToSet: { firedAutomationSteps: String(step._id) } },
+      );
 
       await AutomationLog.create({
         lead: lead._id,

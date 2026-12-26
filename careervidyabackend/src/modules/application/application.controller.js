@@ -3,6 +3,7 @@ import { asyncHandler } from "../../common/utils/asyncHandler.js";
 import { sendSuccess, created } from "../../common/utils/ApiResponse.js";
 import { firstFile } from "../../common/middlewares/upload.middleware.js";
 import { applicationService as svc } from "./application.service.js";
+import { streamApplicationFile } from "./application.file.js";
 
 const files = (req) => ({ resume: firstFile(req, "resume"), additionalDocument: firstFile(req, "additionalDocument") });
 
@@ -20,3 +21,6 @@ export const setStatus = asyncHandler(async (req, res) => {
   sendSuccess(res, { message: emailed ? "Status updated and applicant e-mailed" : "Status updated successfully", data: app });
 });
 export const remove = asyncHandler(async (req, res) => sendSuccess(res, { message: "Application deleted successfully", data: await svc.remove(req.params.id) }));
+
+/** GET /:id/file/:field — the resume / document itself, for the in-page viewer. */
+export const file = asyncHandler(async (req, res) => streamApplicationFile(req.params.id, req.params.field, res));

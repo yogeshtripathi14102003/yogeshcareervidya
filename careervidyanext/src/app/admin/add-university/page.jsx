@@ -1,5 +1,7 @@
 "use client";
 import FormSectionNav from "@/components/dashboard/FormSectionNav.jsx";
+import PagePreview from "@/components/dashboard/PagePreview.jsx";
+import { universityPreview } from "@/features/catalog/admin/previewData.js";
 
 import { useState } from "react";
 import api from "@/lib/api";
@@ -337,154 +339,167 @@ export default function AddUniversityPage() {
     // =====================================================
     // SUBMIT
     // =====================================================
+    // Everything "Add University" sends — also used for the preview.
+    const buildFormData = () => {
+        const formData = new FormData();
+
+        // ---------- BASIC FIELDS ----------
+        formData.append("name", name);
+        formData.append("description", description);
+        formData.append("youtubeLink", youtubeLink);
+        formData.append("shareDescription", shareDescription);
+        formData.append("cardDescription", cardDescription);
+        formData.append("heading", heading);
+        formData.append("factsHeading", factsHeading);
+        formData.append("factsSubHeading", factsSubHeading);
+        formData.append("recognitionHeading", recognitionHeading);
+        formData.append("recognitionDescription", recognitionDescription);
+        formData.append("admissionHeading", admissionHeading);
+        formData.append("admissionSubHeading", admissionSubHeading);
+        formData.append("admissionDescription", admissionDescription);
+        formData.append("backgroundDescription", backgroundDescription);
+
+        formData.append("points", JSON.stringify(filterEmptyObjects(points)));
+        formData.append("factsPoints", JSON.stringify(filterEmptyObjects(factsPoints)));
+        formData.append("recognitionPoints", JSON.stringify(filterEmptyObjects(recognitionPoints)));
+        formData.append("admissionPoints", JSON.stringify(filterEmptyObjects(admissionPoints)));
+
+        const cleanedFaqs = faqs.filter(
+            (f) => f.question.trim() !== "" || f.answer.trim() !== ""
+        );
+        formData.append("faqs", JSON.stringify(cleanedFaqs));
+
+        // ---------- IMAGES ----------
+        if (universityImage) formData.append("universityImage", universityImage);
+        if (certificateImage) formData.append("certificateImage", certificateImage);
+        if (backgroundImage) formData.append("backgroundImage", backgroundImage);
+
+        // ---------- APPROVALS ----------
+        const approvalsForBody = approvals.map((a) => ({
+            name: a.name,
+            hasLogo: a.logo instanceof File,
+        }));
+        formData.append("approvals", JSON.stringify(approvalsForBody));
+
+        approvals.forEach((approval, index) => {
+            if (approval.logo instanceof File) {
+                formData.append(`approvals[${index}][logo]`, approval.logo);
+            }
+        });
+
+        // ---------- COURSES ----------
+        const coursesForBody = courses.map(({ logo, ...rest }) => ({
+            ...rest,
+            hasLogo: logo instanceof File,
+        }));
+        formData.append("courses", JSON.stringify(coursesForBody));
+
+        courses.forEach((course, index) => {
+            if (course.logo instanceof File) {
+                formData.append(`courses[${index}][logo]`, course.logo);
+            }
+        });
+
+        // =====================================================
+        // ✅ NEW SECTIONS
+        // =====================================================
+
+        // ---------- 1. CAREER VIDYA BENEFITS ----------
+        formData.append("careerVidyaHeading", careerVidyaHeading);
+        formData.append("careerVidyaSubHeading", careerVidyaSubHeading);
+        formData.append("careerVidyaDescription", careerVidyaDescription);
+
+        const careerBenefitsForBody = careerBenefits.map(
+            ({ icon, ...rest }) => ({
+                ...rest,
+                hasIcon: icon instanceof File,
+            })
+        );
+        formData.append(
+            "careerVidyaBenefits",
+            JSON.stringify(filterEmptyObjects(careerBenefitsForBody))
+        );
+
+        careerBenefits.forEach((benefit, index) => {
+            if (benefit.icon instanceof File) {
+                formData.append(
+                    `careerVidyaBenefits[${index}][icon]`,
+                    benefit.icon
+                );
+            }
+        });
+
+        // ---------- 2. ELIGIBILITY ----------
+        const eligibilityBody = {
+            heading: eligibilityHeading,
+            subHeading: eligibilitySubHeading,
+            description: eligibilityDescription,
+            criteria: eligibilityCriteria.filter(
+                (c) => c.courseName.trim() !== "" || c.requirement.trim() !== ""
+            ),
+            points: filterEmptyObjects(eligibilityPoints),
+        };
+        formData.append("eligibility", JSON.stringify(eligibilityBody));
+
+        // ---------- 3. EXAMINATION PATTERN ----------
+        const examPatternBody = {
+            ...examPattern,
+            questionTypes: filterEmptyObjects(examPattern.questionTypes),
+            points: filterEmptyObjects(examPattern.points),
+        };
+        formData.append("examPattern", JSON.stringify(examPatternBody));
+
+        // ---------- 4. LMS ----------
+        const lmsBody = {
+            heading: lms.heading,
+            subHeading: lms.subHeading,
+            description: lms.description,
+            features: filterEmptyObjects(lms.features),
+        };
+        formData.append("lms", JSON.stringify(lmsBody));
+
+        if (lms.image instanceof File) {
+            formData.append("lmsImage", lms.image);
+        }
+
+        // ---------- 5. EMI OPTIONS ----------
+        const emiBody = {
+            ...emiOptions,
+            points: filterEmptyObjects(emiOptions.points),
+            partners: filterEmptyObjects(emiOptions.partners),
+        };
+        formData.append("emiOptions", JSON.stringify(emiBody));
+
+        return formData;
+    };
+
+    // "Preview & publish": show the page on phone + desktop first; publish from there.
+    const [preview, setPreview] = useState(null); // { loading } | { data } | { error }
     const handleSubmit = async (e) => {
         e.preventDefault();
         setMessage("");
-
         if (!name.trim()) {
             setMessage("❌ University name is required.");
             return;
         }
-
-        setLoading(true);
-
+        setPreview({ loading: true });
         try {
-            const formData = new FormData();
+            setPreview({ data: await universityPreview(buildFormData()) });
+        } catch (error) {
+            setPreview({ error: "Could not build the preview: " + (error.response?.data?.message || error.message) });
+        }
+    };
 
-            // ---------- BASIC FIELDS ----------
-            formData.append("name", name);
-            formData.append("description", description);
-            formData.append("youtubeLink", youtubeLink);
-            formData.append("shareDescription", shareDescription);
-            formData.append("cardDescription", cardDescription);
-            formData.append("heading", heading);
-            formData.append("factsHeading", factsHeading);
-            formData.append("factsSubHeading", factsSubHeading);
-            formData.append("recognitionHeading", recognitionHeading);
-            formData.append("recognitionDescription", recognitionDescription);
-            formData.append("admissionHeading", admissionHeading);
-            formData.append("admissionSubHeading", admissionSubHeading);
-            formData.append("admissionDescription", admissionDescription);
-            formData.append("backgroundDescription", backgroundDescription);
-
-            formData.append("points", JSON.stringify(filterEmptyObjects(points)));
-            formData.append("factsPoints", JSON.stringify(filterEmptyObjects(factsPoints)));
-            formData.append("recognitionPoints", JSON.stringify(filterEmptyObjects(recognitionPoints)));
-            formData.append("admissionPoints", JSON.stringify(filterEmptyObjects(admissionPoints)));
-
-            const cleanedFaqs = faqs.filter(
-                (f) => f.question.trim() !== "" || f.answer.trim() !== ""
-            );
-            formData.append("faqs", JSON.stringify(cleanedFaqs));
-
-            // ---------- IMAGES ----------
-            if (universityImage) formData.append("universityImage", universityImage);
-            if (certificateImage) formData.append("certificateImage", certificateImage);
-            if (backgroundImage) formData.append("backgroundImage", backgroundImage);
-
-            // ---------- APPROVALS ----------
-            const approvalsForBody = approvals.map((a) => ({
-                name: a.name,
-                hasLogo: a.logo instanceof File,
-            }));
-            formData.append("approvals", JSON.stringify(approvalsForBody));
-
-            approvals.forEach((approval, index) => {
-                if (approval.logo instanceof File) {
-                    formData.append(`approvals[${index}][logo]`, approval.logo);
-                }
-            });
-
-            // ---------- COURSES ----------
-            const coursesForBody = courses.map(({ logo, ...rest }) => ({
-                ...rest,
-                hasLogo: logo instanceof File,
-            }));
-            formData.append("courses", JSON.stringify(coursesForBody));
-
-            courses.forEach((course, index) => {
-                if (course.logo instanceof File) {
-                    formData.append(`courses[${index}][logo]`, course.logo);
-                }
-            });
-
-            // =====================================================
-            // ✅ NEW SECTIONS
-            // =====================================================
-
-            // ---------- 1. CAREER VIDYA BENEFITS ----------
-            formData.append("careerVidyaHeading", careerVidyaHeading);
-            formData.append("careerVidyaSubHeading", careerVidyaSubHeading);
-            formData.append("careerVidyaDescription", careerVidyaDescription);
-
-            const careerBenefitsForBody = careerBenefits.map(
-                ({ icon, ...rest }) => ({
-                    ...rest,
-                    hasIcon: icon instanceof File,
-                })
-            );
-            formData.append(
-                "careerVidyaBenefits",
-                JSON.stringify(filterEmptyObjects(careerBenefitsForBody))
-            );
-
-            careerBenefits.forEach((benefit, index) => {
-                if (benefit.icon instanceof File) {
-                    formData.append(
-                        `careerVidyaBenefits[${index}][icon]`,
-                        benefit.icon
-                    );
-                }
-            });
-
-            // ---------- 2. ELIGIBILITY ----------
-            const eligibilityBody = {
-                heading: eligibilityHeading,
-                subHeading: eligibilitySubHeading,
-                description: eligibilityDescription,
-                criteria: eligibilityCriteria.filter(
-                    (c) => c.courseName.trim() !== "" || c.requirement.trim() !== ""
-                ),
-                points: filterEmptyObjects(eligibilityPoints),
-            };
-            formData.append("eligibility", JSON.stringify(eligibilityBody));
-
-            // ---------- 3. EXAMINATION PATTERN ----------
-            const examPatternBody = {
-                ...examPattern,
-                questionTypes: filterEmptyObjects(examPattern.questionTypes),
-                points: filterEmptyObjects(examPattern.points),
-            };
-            formData.append("examPattern", JSON.stringify(examPatternBody));
-
-            // ---------- 4. LMS ----------
-            const lmsBody = {
-                heading: lms.heading,
-                subHeading: lms.subHeading,
-                description: lms.description,
-                features: filterEmptyObjects(lms.features),
-            };
-            formData.append("lms", JSON.stringify(lmsBody));
-
-            if (lms.image instanceof File) {
-                formData.append("lmsImage", lms.image);
-            }
-
-            // ---------- 5. EMI OPTIONS ----------
-            const emiBody = {
-                ...emiOptions,
-                points: filterEmptyObjects(emiOptions.points),
-                partners: filterEmptyObjects(emiOptions.partners),
-            };
-            formData.append("emiOptions", JSON.stringify(emiBody));
-
-            // ---------- API CALL ----------
-            await api.post(ENDPOINTS.university.root, formData);
-
+    const publish = async () => {
+        setLoading(true);
+        try {
+            await api.post(ENDPOINTS.university.root, buildFormData());
+            setPreview(null);
             setMessage("✅ University added successfully!");
             resetForm();
         } catch (error) {
             console.error("Submission Error:", error);
+            setPreview(null);
             setMessage(
                 "❌ Error: " +
                     (error.response?.data?.message || error.message)
@@ -1734,7 +1749,7 @@ export default function AddUniversityPage() {
                             disabled={loading}
                             className="flex-1 bg-[#0056B3] text-white py-3 rounded-lg text-base font-semibold hover:bg-blue-700 transition disabled:bg-gray-400 shadow-lg"
                         >
-                            {loading ? "Submitting Data..." : "🚀 Add University"}
+                            {loading ? "Submitting Data..." : "👁 Preview & publish"}
                         </button>
                         <button
                             type="button"
@@ -1757,6 +1772,18 @@ export default function AddUniversityPage() {
                 </div>
             </form>
             </FormSectionNav>
+
+            <PagePreview
+                open={!!preview}
+                kind="university"
+                data={preview?.data}
+                loading={!!preview?.loading}
+                error={preview?.error}
+                onClose={() => setPreview(null)}
+                onPublish={publish}
+                publishing={loading}
+                publishLabel="Looks good — publish university"
+            />
         </div>
     );
 }

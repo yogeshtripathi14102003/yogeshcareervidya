@@ -7,13 +7,14 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { keepPreviousData } from "@tanstack/react-query";
-import { BadgeCheck, Download, Plus, Star, Trophy, X } from "lucide-react";
+import { BadgeCheck, Download, Lock, Plus, Star, Trophy, X } from "lucide-react";
 import { toast } from "sonner";
 import { useApiQuery, useDebounce } from "@/hooks";
 import { assetUrl } from "@/lib/api/assets.js";
 import { useT } from "@/context/PreferencesContext.jsx";
 import { catalogService } from "@/services";
-import { useApplyAction } from "@/features/auth";
+import { useApplyAction, useAuthDialog } from "@/features/auth";
+import { useAuth } from "@/context/AuthContext.jsx";
 import Breadcrumbs from "@/components/seo/Breadcrumbs.jsx";
 import { useCompare, MAX_COMPARE } from "@/features/catalog/compareStore.js";
 import { feeLabel } from "@/features/catalog/format.js";
@@ -47,6 +48,41 @@ function AddUniversity({ exclude, onAdd }) {
   );
 }
 
+/** Shown instead of the comparison table until the visitor logs in. */
+function LoginToCompare({ unis, loading }) {
+  const t = useT();
+  const { openAuth } = useAuthDialog();
+  return (
+    <div className="mt-6 overflow-hidden rounded-2xl border border-slate-200 bg-white">
+      <ul className="grid grid-cols-2 gap-3 border-b border-slate-100 p-4 sm:grid-cols-4">
+        {(loading ? [1, 2] : unis).map((u, i) => {
+          const img = u?.image ? assetUrl(u.image) : "";
+          return (
+            <li key={u?._id || i} className="flex items-center gap-2.5 rounded-xl border border-slate-100 p-2.5">
+              <span className="relative h-11 w-11 shrink-0 overflow-hidden rounded-lg border border-slate-100 bg-slate-50">
+                {img && <Image src={img} alt="" fill sizes="44px" className="object-contain p-1" unoptimized={img.startsWith("/uploads/")} />}
+              </span>
+              <span className={`line-clamp-2 text-sm font-semibold text-slate-900 ${loading ? "h-4 w-24 animate-pulse rounded bg-slate-100" : ""}`}>{u?.name}</span>
+            </li>
+          );
+        })}
+      </ul>
+      <div className="relative px-5 py-10 text-center">
+        <div className="pointer-events-none absolute inset-0 opacity-60" aria-hidden="true" style={{ background: "repeating-linear-gradient(180deg, #f8fafc 0 44px, #fff 44px 88px)" }} />
+        <div className="relative mx-auto max-w-md">
+          <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-[var(--cv-primary-light,#eef4ff)] text-[var(--cv-primary)]"><Lock size={22} aria-hidden="true" /></span>
+          <h2 className="mt-3 text-lg font-bold text-slate-900">{t("Log in to see the full comparison")}</h2>
+          <p className="mt-1 text-sm text-slate-500">{t("Fees, duration, approvals, specializations and more — side by side. Free, takes a minute.")}</p>
+          <div className="mt-5 flex flex-wrap justify-center gap-2">
+            <button type="button" onClick={() => openAuth({ mode: "register", onSuccess: () => {} })} className="rounded-xl bg-[var(--cv-accent)] px-5 py-2.5 text-sm font-bold text-white hover:opacity-90">{t("Sign up & compare")}</button>
+            <button type="button" onClick={() => openAuth({ mode: "login", onSuccess: () => {} })} className="rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 hover:border-[var(--cv-primary)]">{t("Login")}</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function CompareInner() {
   const t = useT();
   const router = useRouter();
@@ -54,6 +90,8 @@ function CompareInner() {
   const params = useSearchParams();
   const store = useCompare();
   const apply = useApplyAction();
+  const { isAuthenticated, isLoading: authLoading } = useAuth();
+  const locked = !isAuthenticated;
   const [downloading, setDownloading] = useState(false);
 
   const urlIds = useMemo(() => (params.get("ids") || "").split(",").map((s) => s.trim()).filter((s) => /^[a-f\d]{24}$/i.test(s)).slice(0, MAX_COMPARE), [params]);
@@ -162,7 +200,7 @@ function CompareInner() {
             <h1 className="text-2xl font-extrabold text-slate-900 sm:text-3xl">{t("Compare universities")}</h1>
             <p className="text-sm text-slate-500">{t("Up to {n} universities side by side — pick a course to compare its fees.", { n: MAX_COMPARE })}</p>
           </div>
-          {unis.length >= 2 && (
+          {unis.length >= 2 && !locked && (
             <button type="button" onClick={downloadPdf} disabled={downloading} className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:border-[var(--cv-primary)] disabled:opacity-60">
               <Download size={16} /> {downloading ? t("Creating PDF…") : t("Download PDF")}
             </button>
@@ -190,6 +228,10 @@ function CompareInner() {
           </div>
         ) : res.isError ? (
           <p className="mt-8 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{t("Could not load the comparison.")}</p>
+        ) : authLoading ? (
+          <div className="mt-8 h-96 animate-pulse rounded-2xl bg-slate-100" />
+        ) : locked ? (
+          <LoginToCompare unis={unis} loading={res.isPending} />
         ) : res.isPending ? (
           <div className="mt-8 h-96 animate-pulse rounded-2xl bg-slate-100" />
         ) : (

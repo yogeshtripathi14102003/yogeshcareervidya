@@ -1,5 +1,7 @@
 "use client";
 import FormSectionNav from "@/components/dashboard/FormSectionNav.jsx";
+import PagePreview from "@/components/dashboard/PagePreview.jsx";
+import { coursePreview } from "@/features/catalog/admin/previewData.js";
 
 import { useState, useEffect } from "react";
 import api from "@/lib/api";
@@ -174,6 +176,7 @@ export default function CoursesPage() {
   // ---------- UI STATE ----------
   const [courses, setCourses] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [preview, setPreview] = useState(null); // page doc shown in the phone/desktop preview
 
   // ==================================================
   // 📡 FETCH COURSES
@@ -401,7 +404,7 @@ export default function CoursesPage() {
     // Overview
     payload.append(
       "overview",
-      JSON.stringify(overview.map(({ image, ...rest }) => rest))
+      JSON.stringify(overview.map(({ image, ...rest }) => ({ ...rest, isNew: image instanceof File })))
     );
     overview.forEach((item) => {
       if (item.image) payload.append("overviewImages", item.image);
@@ -410,7 +413,7 @@ export default function CoursesPage() {
     // Why Choose Us
     payload.append(
       "whyChooseUs",
-      JSON.stringify(whyChooseUs.map(({ image, ...rest }) => rest))
+      JSON.stringify(whyChooseUs.map(({ image, ...rest }) => ({ ...rest, isNew: image instanceof File })))
     );
     whyChooseUs.forEach((item) => {
       if (item.image) payload.append("whyChooseUsImages", item.image);
@@ -557,14 +560,21 @@ export default function CoursesPage() {
   // ==================================================
   // ✅ SUBMIT
   // ==================================================
-  const handleSubmit = async (e) => {
+  // "Preview & publish": show the page on phone + desktop first; publish from there.
+  const handleSubmit = (e) => {
     e.preventDefault();
+    if (!formData.name?.trim()) return alert("Course name is required.");
+    setPreview(coursePreview(buildPayload()));
+  };
+
+  const publish = async () => {
     try {
       setLoading(true);
       const payload = buildPayload();
       await api.post(ENDPOINTS.course.root, payload, {
         headers: { "Content-Type": "multipart/form-data" },
       });
+      setPreview(null);
       alert("✅ Course Created Successfully!");
       fetchCourses();
     } catch (err) {
@@ -1390,10 +1400,21 @@ export default function CoursesPage() {
         {/* ========== SUBMIT ========== */}
         <button type="submit" disabled={loading}
           className="bg-blue-600 text-white w-full py-3 rounded-md hover:bg-blue-700 disabled:opacity-50 transition font-semibold">
-          {loading ? "Saving..." : "Create Course"}
+          {loading ? "Saving..." : "👁 Preview & publish"}
         </button>
+        <p className="-mt-6 text-center text-xs text-gray-500">You will see how the page looks on phone and desktop before it goes live.</p>
       </form>
       </FormSectionNav>
+
+      <PagePreview
+        open={!!preview}
+        kind="course"
+        data={preview}
+        onClose={() => setPreview(null)}
+        onPublish={publish}
+        publishing={loading}
+        publishLabel="Looks good — publish course"
+      />
 
       {/* ========== EXISTING COURSES ========== */}
       <h2 className="text-xl font-semibold text-gray-800 mt-10 mb-4">

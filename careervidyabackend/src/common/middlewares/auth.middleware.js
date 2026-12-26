@@ -7,6 +7,7 @@ import { getSecurityConfig } from "../../../utilities/securityConfig.js";
 import { env } from "../../config/env.js";
 import { cookieOptions } from "../../config/cors.js";
 import { logger } from "../../config/logger.js";
+import { effectiveRole } from "../utils/roles.js";
 
 const THROTTLE_LIMIT = 60 * 1000; // update lastActivity at most once per minute
 const INACTIVITY_ROLES = new Set(["subadmin", "counselor"]);
@@ -27,7 +28,7 @@ const loadPrincipal = async (decoded) => {
   }
   const user = await userModel.findById(decoded.id).select("-password -__v").lean();
   if (!user) return { error: [401, "User no longer exists"] };
-  return { user };
+  return { user: { ...user, role: effectiveRole(user.role) } };
 };
 
 // Subadmins/counselors are logged out after the configured idle period.

@@ -262,11 +262,13 @@ export const getCampaignDeliveries = async (req, res, next) => {
 ===================================================== */
 export const sendNewsLetter = async (req, res, next) => {
   try {
-    const { subject, body } = req.body;
-    if (!subject || !body) throw new ApiError(400, "Subject and body required");
+    const subject = String(req.body.subject || "").trim();
+    const rawBody = String(req.body.body || "");
+    if (!subject || !hasContent(rawBody)) throw new ApiError(400, "Subject and body required");
+    const body = emailifyHtml(rawBody);
 
-    const subscribers = await NewsletterSubscriber.find({ isActive: true, verified: true });
-    if (subscribers.length === 0) throw new ApiError(400, "No active, confirmed subscribers found");
+    const subscribers = await NewsletterSubscriber.find(audienceFilter(req.body.audience));
+    if (subscribers.length === 0) throw new ApiError(400, "No subscribers found for this audience");
 
     const campaign = await NewsletterLog.create({
       subject,
@@ -285,6 +287,89 @@ export const sendNewsLetter = async (req, res, next) => {
     deliverCampaign(campaign, body, subject, subscribers).catch((err) =>
       console.error("Newsletter campaign delivery failed:", err.message)
     );
+  } catch (error) {
+    next(error);
+  }
+};
+
+/* =====================================================
+   ADMIN: PREVIEW + TEST SEND
+   The preview is the exact email a subscriber gets (same template and
+   email-safe HTML); the unsubscribe link and tracking pixel are dummies.
+===================================================== */
+
+// "confirmed" (default): active and double-opt-in confirmed.
+// "all": every active subscriber, confirmed or not. Unsubscribed never get mail.
+const audienceFilter = (audience) =>
+  audience === "all" ? { isActive: true } : { isActive: true, verified: true };
+
+const hasContent = (html = "") =>
+  /<(img|iframe|video|table)\b/i.test(html) ||
+  html.replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").trim().length > 0;
+
+const ALIGN_CLASS = /\sclass=(["'])([^"']*?)\bql-align-(left|center|right|justify)\b([^"']*)\1/gi;
+
+// The editor writes CSS classes and iframes; email clients keep neither. Turn them
+// into inline styles and plain links, and make images fit a phone screen.
+// youtube.com/embed/ID → youtube.com/watch?v=ID (a link, not an embed, works in every inbox)
+const watchUrl = (src) => {
+  const url = src.startsWith("//") ? `https:${src}` : src;
+  const yt = url.match(/youtube(?:-nocookie)?\.com\/embed\/([\w-]+)/i);
+  return yt ? `https://www.youtube.com/watch?v=${yt[1]}` : url;
+};
+
+export const emailifyHtml = (html = "") =>
+  String(html)
+    .replace(/<script[\s\S]*?<\/script>/gi, "")
+    .replace(/\son[a-z]+=(["']).*?\1/gi, "")
+    .replace(/&nbsp;/g, " ")
+    .replace(ALIGN_CLASS, (_m, q, pre, align, post) => {
+      const rest = `${pre}${post}`.trim();
+      return ` style="text-align:${align}"${rest ? ` class=${q}${rest}${q}` : ""}`;
+    })
+    .replace(/<iframe[^>]*\ssrc=(["'])([^"']+)\1[^>]*>\s*<\/iframe>/gi, (_m, _q, src) =>
+      `<p style="text-align:center"><a href="${watchUrl(src)}" style="display:inline-block;padding:10px 18px;background:#0b3d91;color:#ffffff;border-radius:8px;text-decoration:none;font-weight:600">&#9654; Watch the video</a></p>`
+    )
+    .replace(/<img\b(?![^>]*\bstyle=)/gi, '<img style="max-width:100%;height:auto;border-radius:8px"')
+    .replace(/<table\b(?![^>]*\bstyle=)/gi, '<table style="width:100%;border-collapse:collapse"')
+    .replace(/<td\b(?![^>]*\bstyle=)/gi, '<td style="border:1px solid #e2e8f0;padding:8px;vertical-align:top"')
+    .replace(/<blockquote\b(?![^>]*\bstyle=)/gi, '<blockquote style="margin:12px 0;padding:10px 14px;border-left:4px solid #0b3d91;background:#f1f5f9"');
+
+export const previewNewsletter = async (req, res, next) => {
+  try {
+    const body = emailifyHtml(req.body.body || "");
+    const [confirmed, allActive] = await Promise.all([
+      NewsletterSubscriber.countDocuments(audienceFilter("confirmed")),
+      NewsletterSubscriber.countDocuments(audienceFilter("all")),
+    ]);
+    res.status(200).json({
+      success: true,
+      data: {
+        subject: String(req.body.subject || "").trim(),
+        html: getNewsletterCampaignTemplate(body, "#unsubscribe", "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBTAA7"),
+        recipients: { confirmed, all: allActive },
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// One copy to the admin (or an address they type) — no campaign, no tracking.
+export const sendTestNewsletter = async (req, res, next) => {
+  try {
+    const subject = String(req.body.subject || "").trim();
+    const rawBody = String(req.body.body || "");
+    if (!subject || !hasContent(rawBody)) throw new ApiError(400, "Subject and body required");
+    const to = String(req.body.testEmail || req.user?.email || "").trim().toLowerCase();
+    if (!EMAIL_REGEX.test(to)) throw new ApiError(400, "Please enter a valid email for the test");
+
+    await sendToEmail({
+      to,
+      subject: `[TEST] ${subject}`,
+      html: getNewsletterCampaignTemplate(emailifyHtml(rawBody), `${FRONTEND_URL}/newsletter/unsubscribed`, "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBTAA7"),
+    });
+    res.status(200).json({ success: true, msg: `Test email sent to ${to}` });
   } catch (error) {
     next(error);
   }
@@ -411,9 +496,10 @@ export const getNewsletterAnalytics = async (req, res, next) => {
     monthStart.setDate(1);
     monthStart.setHours(0, 0, 0, 0);
 
-    const [totalSubscribers, activeSubscribers, newThisMonth, campaigns] = await Promise.all([
+    const [totalSubscribers, activeSubscribers, allActiveSubscribers, newThisMonth, campaigns] = await Promise.all([
       NewsletterSubscriber.countDocuments({}),
       NewsletterSubscriber.countDocuments({ isActive: true, verified: true }),
+      NewsletterSubscriber.countDocuments({ isActive: true }),
       NewsletterSubscriber.countDocuments({ createdAt: { $gte: monthStart } }),
       NewsletterLog.find({ status: "sent" }).select("successCount openCount clickCount").lean(),
     ]);
@@ -427,6 +513,7 @@ export const getNewsletterAnalytics = async (req, res, next) => {
       data: {
         totalSubscribers,
         activeSubscribers,
+        allActiveSubscribers,
         newThisMonth,
         campaignsSent: campaigns.length,
         avgOpenRate: totalSent > 0 ? +((totalOpens / totalSent) * 100).toFixed(1) : 0,

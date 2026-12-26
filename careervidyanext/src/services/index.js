@@ -21,3 +21,5 @@ export { leadAdmissionService } from "./leadAdmission.service.js";
 export { qaService } from "./qa.service.js";
 export { jobService, applicationService, ticketService, admissionFeeService } from "./careers.service.js";
 export { employeeService, reportService, visitorService, securityConfigService, dashboardService, studentService } from "./admin.service.js";
+export { suggestService } from "./suggest.service.js";
+export { assessmentService } from "./assessment.service.js";

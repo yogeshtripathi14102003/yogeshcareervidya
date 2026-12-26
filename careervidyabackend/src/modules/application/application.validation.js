@@ -24,3 +24,9 @@ export const statusSchema = z.object({
   description: optional(text(5000)), // message e-mailed to the applicant
   notify: optional(formBoolean), // e-mail the applicant (the "Send Email" dialog); the status dropdown does not
 });
+
+// GET /:id/file/:field — which stored file to show.
+export const fileParams = z.object({
+  id: z.string().regex(/^[a-f\d]{24}$/i, "Invalid id"),
+  field: z.enum(["resume", "additionalDocument"]),
+});

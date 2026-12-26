@@ -1,8 +1,9 @@
 "use client";
 // One search box for the whole site (header, search page, hero). Typing shows live
-// suggestions across courses, universities, specializations, articles and domains;
+// suggestions (from the first letter) across courses, universities, specializations and articles;
 // Enter opens the full results page. Keyboard: ↑ ↓ to move, Enter to open, Esc to close.
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { BookOpen, Building2, Clock, FileText, GraduationCap, Layers, Search, X } from "lucide-react";
@@ -30,33 +31,73 @@ const saveRecent = (q) => {
   }
 };
 
-export default function SearchBar({ variant = "header", initialQuery = "", domain = "", autoFocus = false, onSearch, placeholder }) {
+// variant "header": a compact box that opens the full /search page.
+// live: the box drives the page it sits on (results update while typing, no dropdown).
+export default function SearchBar({ variant = "header", initialQuery = "", domain = "", autoFocus = false, onSearch, placeholder, live = false }) {
   const t = useT();
   const router = useRouter();
   const listId = useId();
   const boxRef = useRef(null);
+  const formRef = useRef(null);
+  const listRef = useRef(null);
   const inputRef = useRef(null);
+  const [pos, setPos] = useState(null);
   const [q, setQ] = useState(initialQuery);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
   const [recent, setRecent] = useState([]);
   const dq = useDebounce(q.trim(), 180);
 
-  useEffect(() => setQ(initialQuery), [initialQuery]);
+  // Live mode: tell the page every (debounced) change, so results follow the typing.
+  const lastSent = useRef(initialQuery.trim());
+  // Take the query from outside (Back button, a link) — but not the echo of our own typing,
+  // which would wipe letters typed while the page was catching up.
   useEffect(() => {
-    const close = (e) => !boxRef.current?.contains(e.target) && setOpen(false);
+    if (live && initialQuery.trim() === lastSent.current) return;
+    lastSent.current = initialQuery.trim();
+    setQ(initialQuery);
+  }, [initialQuery, live]);
+  useEffect(() => {
+    if (!live || dq === lastSent.current) return;
+    lastSent.current = dq;
+    onSearch?.(dq, { live: true });
+  }, [live, dq, onSearch]);
+  useEffect(() => {
+    const close = (e) => !boxRef.current?.contains(e.target) && !listRef.current?.contains(e.target) && setOpen(false);
     document.addEventListener("pointerdown", close);
     return () => document.removeEventListener("pointerdown", close);
   }, []);
 
+  // The list is drawn on top of the whole page (portal), so no page section can hide it.
+  const isHeaderBox = variant === "header";
+  useLayoutEffect(() => {
+    if (!open) return;
+    const place = () => {
+      const r = formRef.current?.getBoundingClientRect();
+      if (!r) return;
+      const vw = window.innerWidth;
+      if (isHeaderBox) {
+        const width = Math.min(460, vw * 0.92);
+        setPos({ top: r.bottom + 8, left: Math.max(8, Math.min(r.right - width, vw - width - 8)), width });
+      } else setPos({ top: r.bottom + 8, left: r.left, width: r.width });
+    };
+    place();
+    window.addEventListener("resize", place);
+    window.addEventListener("scroll", place, true);
+    return () => {
+      window.removeEventListener("resize", place);
+      window.removeEventListener("scroll", place, true);
+    };
+  }, [open, isHeaderBox]);
+
   const suggest = useApiQuery(["catalog", "suggest", dq, domain], () => catalogService.suggest(dq, domain ? { domain } : {}), {
-    enabled: open && dq.length >= 2,
+    enabled: open && dq.length >= 1,
     staleTime: 60 * 1000,
     placeholderData: (prev) => prev,
   });
-  const domains = useApiQuery(["catalog", "domains"], () => catalogService.domains(), { enabled: open && dq.length < 2, staleTime: 10 * 60 * 1000 });
 
-  const items = useMemo(() => (dq.length >= 2 ? suggest.data?.results || [] : []), [dq, suggest.data]);
+  const items = useMemo(() => (dq.length >= 1 ? suggest.data?.results || [] : []), [dq, suggest.data]);
+  const approximate = !!suggest.data?.approximate;
   const total = suggest.data?.counts ? Object.values(suggest.data.counts).reduce((a, b) => a + b, 0) : 0;
 
   const go = (query) => {
@@ -64,6 +105,7 @@ export default function SearchBar({ variant = "header", initialQuery = "", domai
     if (!text) return;
     saveRecent(text);
     setOpen(false);
+    lastSent.current = text;
     if (onSearch) onSearch(text);
     else router.push(`/search?q=${encodeURIComponent(text)}${domain ? `&domain=${domain}` : ""}`);
   };
@@ -92,9 +134,19 @@ export default function SearchBar({ variant = "header", initialQuery = "", domai
   };
 
   const isHeader = variant === "header";
+  if (isHeader) {
+    // The header box is a doorway: search happens on its own page.
+    return (
+      <Link href="/search" className="main-search-bar" aria-label={t("Search courses and universities")} prefetch={false}>
+        <span className="main-search-input flex items-center truncate whitespace-nowrap text-slate-400">{placeholder || t("Search courses, universities, specializations…")}</span>
+        <span className="search-icon-btn" aria-hidden="true"><Search size={16} color="white" /></span>
+      </Link>
+    );
+  }
   return (
     <div ref={boxRef} className={`relative ${isHeader ? "" : "w-full"}`}>
       <form
+        ref={formRef}
         role="search"
         onSubmit={(e) => {
           e.preventDefault();
@@ -110,12 +162,12 @@ export default function SearchBar({ variant = "header", initialQuery = "", domai
           autoFocus={autoFocus}
           onChange={(e) => {
             setQ(e.target.value);
-            setOpen(true);
+            setOpen(!live);
             setActive(-1);
           }}
           onFocus={() => {
             setRecent(readRecent());
-            setOpen(true);
+            setOpen(!live);
           }}
           onKeyDown={onKey}
           placeholder={placeholder || t("Search courses, universities, specializations…")}
@@ -138,41 +190,32 @@ export default function SearchBar({ variant = "header", initialQuery = "", domai
         </button>
       </form>
 
-      {open && (
+      {open && pos && typeof document !== "undefined" && createPortal(
         <div
+          ref={listRef}
           id={listId}
           role="listbox"
-          className={`absolute z-50 mt-2 max-h-[70vh] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-2 text-left shadow-xl ${isHeader ? "right-0 w-[min(460px,92vw)]" : "left-0 right-0"}`}
+          style={{ position: "fixed", top: pos.top, left: pos.left, width: pos.width, maxHeight: `min(70vh, calc(100vh - ${Math.round(pos.top) + 12}px))`, zIndex: 10000 }}
+          className="overflow-y-auto rounded-2xl border border-slate-200 bg-white p-2 text-left shadow-xl"
         >
-          {dq.length < 2 ? (
-            <div className="space-y-3 p-1">
-              {recent.length > 0 && (
-                <div>
-                  <p className="px-2 pb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400">{t("Recent searches")}</p>
-                  <div className="flex flex-wrap gap-1.5 px-1">
-                    {recent.map((r) => (
-                      <button key={r} type="button" onClick={() => (setQ(r), go(r))} className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-xs text-slate-700 hover:bg-slate-200">
-                        <Clock size={12} /> {r}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-              <div>
-                <p className="px-2 pb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400">{t("Explore by domain")}</p>
-                <div className="grid grid-cols-2 gap-1">
-                  {(domains.data || []).map((d) => (
-                    <Link key={d.slug} href={`/explore/${d.slug}`} onClick={() => setOpen(false)} className="flex items-center justify-between rounded-lg px-2 py-1.5 text-sm text-slate-700 hover:bg-slate-50">
-                      <span className="truncate">{d.name}</span>
-                      <span className="text-xs text-slate-400">{d.courseCount}</span>
-                    </Link>
+          {dq.length < 1 ? (
+            recent.length > 0 ? (
+              <div className="p-1">
+                <p className="px-2 pb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400">{t("Recent searches")}</p>
+                <div className="flex flex-wrap gap-1.5 px-1">
+                  {recent.map((r) => (
+                    <button key={r} type="button" onClick={() => (setQ(r), go(r))} className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-xs text-slate-700 hover:bg-slate-200">
+                      <Clock size={12} /> {r}
+                    </button>
                   ))}
-                  {domains.isPending && <p className="col-span-2 px-2 py-2 text-xs text-slate-400">{t("Loading…")}</p>}
                 </div>
               </div>
-            </div>
+            ) : (
+              <p className="px-3 py-3 text-sm text-slate-500">{t("Type any course, university, specialization or topic — even a few letters.")}</p>
+            )
           ) : items.length ? (
             <>
+              {approximate && <p className="px-2 pb-1 pt-0.5 text-[11px] font-semibold uppercase tracking-wide text-amber-600">{t("No exact match — closest results")}</p>}
               <ul>
                 {items.map((it, i) => {
                   const Icon = ICON[it.type] || Search;
@@ -207,7 +250,8 @@ export default function SearchBar({ variant = "header", initialQuery = "", domai
               <Link href="/counselling" onClick={() => setOpen(false)} className="font-semibold text-[var(--cv-primary)] hover:underline">{t("Ask a counsellor")}</Link>
             </div>
           )}
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );

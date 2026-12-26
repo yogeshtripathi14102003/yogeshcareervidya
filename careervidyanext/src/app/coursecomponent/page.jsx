@@ -1,4 +1,5 @@
 import { ENDPOINTS } from "@/lib/api/endpoints.js";
+import { API_URL } from "@/lib/api/apiUrl.js";
 import { pageMetadata } from "@/lib/seo";
 import { redirect } from "next/navigation";
 import Header from "@/app/layout/Header";
@@ -79,7 +80,7 @@ export default function Page() {
     payload.mobile = mobileDigits;
 
     try {
-      await fetch(`${process.env.API_URL}${ENDPOINTS.callback.quick}`, {
+      await fetch(`${API_URL}${ENDPOINTS.callback.quick}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),

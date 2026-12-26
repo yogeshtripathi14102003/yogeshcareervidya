@@ -28,7 +28,7 @@ export default function FloatingButtons({
         <button
             onClick={handleWhatsAppClick}
             aria-label="Chat on WhatsApp"
-            className="group fixed left-3 md:left-5 bottom-12 md:bottom-16 z-[999] w-12 h-12 md:w-14 md:h-14 bg-[#25D366] hover:bg-[#20BD5A] rounded-full flex items-center justify-center shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-110 active:scale-95"
+            className="cv-float-wa group fixed left-3 md:left-5 bottom-12 md:bottom-16 z-[999] w-12 h-12 md:w-14 md:h-14 bg-[#25D366] hover:bg-[#20BD5A] rounded-full flex items-center justify-center shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-110 active:scale-95"
         >
             <span className="absolute inset-0 rounded-full bg-[#25D366] animate-ping opacity-30"></span>
 

@@ -52,9 +52,13 @@ export const PAGE_SEO = {
       "Compare India's top online universities side by side: fees, NAAC grade, NIRF rank, approvals and placement support. Pick the right university with confidence.",
   },
   "/find-your-best-fit-university": {
-    title: "Find Your Best-Fit University",
+    title: "Suggest Me a University — Find Your Best Fit",
     description:
       "Answer a few questions and get matched with online universities that fit your budget, career goals and schedule. Free, quick and personalised.",
+  },
+  "/emi-calculator": {
+    title: "Course EMI & ROI Calculator — Fees, Monthly EMI, Payback",
+    description: "Pick an online course and university to see its fees, your monthly EMI over the course duration, total interest and how soon the course pays for itself.",
   },
   "/compare": {
     title: "Compare Universities",

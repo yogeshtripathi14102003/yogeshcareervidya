@@ -17,6 +17,8 @@ import {
   getNewsletterLogs,
   getCampaignDeliveries,
   sendNewsLetter,
+  previewNewsletter,
+  sendTestNewsletter,
   trackOpen,
   trackClick,
   getNewsletterAnalytics,
@@ -46,6 +48,8 @@ adminNewsletterRouter.delete("/subscribers/:id", ...adminOnly, deleteSubscriber)
 adminNewsletterRouter.get("/logs", ...adminOnly, getNewsletterLogs);
 adminNewsletterRouter.get("/logs/:id/deliveries", ...adminOnly, getCampaignDeliveries);
 adminNewsletterRouter.post("/send", ...adminOnly, sendNewsLetter);
+adminNewsletterRouter.post("/newsletter/preview", ...adminOnly, previewNewsletter);
+adminNewsletterRouter.post("/newsletter/send-test", ...adminOnly, sendTestNewsletter);
 adminNewsletterRouter.get("/newsletter/analytics", ...adminOnly, getNewsletterAnalytics);
 
 export default adminNewsletterRouter;

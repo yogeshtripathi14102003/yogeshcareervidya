@@ -18,7 +18,8 @@ const LeadSchema = new mongoose.Schema(
 
     source: {
       type: String,
-      enum: ["Website Inquiry", "Website Registration", "Manual Upload", "Imported Lead", "Referral", "Campaign", "Other"],
+      // "Website" is the value older website forms saved (thousands of existing leads carry it).
+      enum: ["Website", "Website Inquiry", "Website Registration", "Suggest Me a University", "Manual Upload", "Imported Lead", "Referral", "Campaign", "Other"],
       default: "Manual Upload",
     },
     // Coupon the student applied on the website (same snapshot as on the student).
@@ -34,6 +35,24 @@ const LeadSchema = new mongoose.Schema(
       universityId: { type: mongoose.Schema.Types.ObjectId, ref: "University" },
       validUntil: { type: Date },
       appliedAt: { type: Date },
+    },
+    // Answers from the "Suggest me a university" questionnaire (latest submission).
+    // Full record, with recommendations: models/counselor/UniversitySuggestion.js
+    questionnaire: {
+      suggestion: { type: mongoose.Schema.Types.ObjectId, ref: "UniversitySuggestion" },
+      code: String,
+      degree: String,
+      course: String,
+      specialization: String,
+      workingStatus: String,
+      budget: String,
+      currentSalary: String,
+      targetSalary: String,
+      score: String,
+      experience: String,
+      otpVerified: Boolean,
+      otpChannel: String,
+      submittedAt: Date,
     },
     // Page / campaign the lead came from (website sign-ups and enquiries).
     sourceDetails: {

@@ -9,6 +9,8 @@ export const GENDERS = [
 ];
 
 const req = (label) => z.string().trim().min(1, `Please select ${label}`);
+// Optional choices: the student may leave them empty.
+const optional = () => z.string().trim().max(200).optional().default("");
 
 export const registerSchema = z.object({
   name: rules.name,
@@ -16,11 +18,11 @@ export const registerSchema = z.object({
   mobileNumber: rules.phone,
   dob: z.string().min(1, "Please enter your date of birth"),
   gender: req("your gender"),
-  subsidyCoupon: req("a subsidy"),
-  course: req("a course"),
-  branch: req("a specialization"),
-  state: req("your state"),
-  city: req("your city / district"),
+  subsidyCoupon: optional(),
+  course: optional(),
+  branch: optional(),
+  state: optional(),
+  city: optional(),
   addresses: z.string().trim().min(5, "Please enter your full address").max(300),
   university: z.string().trim().max(40).optional().default(""),
   couponCode: z

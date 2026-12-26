@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import Image from "next/image";
+import PersonAvatar from "@/components/ui/PersonAvatar.jsx";
 import api from "@/lib/api";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Header from "@/app/layout/Header.jsx";
@@ -194,7 +194,7 @@ export default function TeamDetailPage() {
 
   const mobileNumber = sanitizePhone(mentor.mobileNumber || "9319998717");
 
-  const imageSrc = sanitizeUrl(mentor.image) || "/images/default-avatar.png";
+  const imageSrc = sanitizeUrl(mentor.image) || "";
   const highlights = Array.isArray(mentor.highlights) ? mentor.highlights : [];
   const languages = Array.isArray(mentor.languages) ? mentor.languages : [];
   const rating = mentor.rating || "4.9";
@@ -236,13 +236,7 @@ export default function TeamDetailPage() {
                   style={{ background: "var(--cv-grad-cta)" }}
                 >
                   <div className="w-36 h-36 rounded-[20px] overflow-hidden bg-white relative">
-                    <Image
-                      src={imageSrc}
-                      alt={name}
-                      fill
-                      className="object-cover"
-                      priority
-                    />
+                    <PersonAvatar src={imageSrc} name={name} sizes="144px" priority />
                   </div>
                 </div>
                 <span className="cv-icon-gradient absolute -bottom-2 -right-2 w-9 h-9 border-2 border-white">

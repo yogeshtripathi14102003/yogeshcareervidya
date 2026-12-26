@@ -7,7 +7,11 @@
 //   openAuth({ defaults: { course: "MBA" }, onSuccess: ({ role }) => apply() }) // stay on page
 //
 // Without onSuccess the student is sent to their dashboard after verifying.
-import { createContext, useCallback, useContext, useMemo, useRef, useState } from "react";
+// Already logged in? The form never opens: onSuccess runs at once, or (without one)
+// the user goes to their dashboard. A click made while the login state is still
+// loading waits for it instead of flashing the form.
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { useAuth } from "@/context/AuthContext.jsx";
 import { dashboardPathFor } from "@/lib/auth/session.js";
 import AuthDialog from "./components/AuthDialog.jsx";
 
@@ -17,10 +21,34 @@ export function AuthDialogProvider({ children }) {
   const [state, setState] = useState({ open: false, mode: "register", defaults: undefined });
   const onSuccessRef = useRef(null);
 
-  const openAuth = useCallback(({ mode = "register", defaults, onSuccess } = {}) => {
+  const { isAuthenticated, isLoading, role, user } = useAuth();
+  const authRef = useRef({ isAuthenticated, isLoading, role, user });
+  authRef.current = { isAuthenticated, isLoading, role, user };
+  const pendingRef = useRef(null);
+
+  const openAuth = useCallback((opts = {}) => {
+    const { mode = "register", defaults, onSuccess } = opts;
+    const auth = authRef.current;
+    if (auth.isLoading) {
+      pendingRef.current = opts; // decide once we know if they are logged in
+      return;
+    }
+    if (auth.isAuthenticated) {
+      if (onSuccess) onSuccess({ role: auth.role, user: auth.user, alreadyLoggedIn: true });
+      else window.location.href = dashboardPathFor(auth.role);
+      return;
+    }
     onSuccessRef.current = onSuccess || null;
     setState({ open: true, mode, defaults });
   }, []);
+
+  // a click that came in while the login state was loading
+  useEffect(() => {
+    if (isLoading || !pendingRef.current) return;
+    const opts = pendingRef.current;
+    pendingRef.current = null;
+    openAuth(opts);
+  }, [isLoading, openAuth]);
 
   const closeAuth = useCallback(() => setState((s) => ({ ...s, open: false })), []);
   const setMode = useCallback((mode) => setState((s) => ({ ...s, mode })), []);

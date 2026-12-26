@@ -9,6 +9,8 @@ import {
   verifyRefreshToken,
 } from "../../../utilities/jwt.js";
 import { generateOTP, hashOTP } from "../../../utilities/otpUtils.js";
+import { showDevOtp } from "../../common/utils/devOtp.js";
+import { effectiveRole } from "../../common/utils/roles.js";
 import { getOTPTemplate, getWelcomeTemplate } from "../../../utilities/emailTemplates.js";
 import { notificationQueue } from "../../../utilities/emailQueue.js";
 import { contactClauses, findAssignedLeadByContact } from "../../../utilities/leadMatching.js";
@@ -109,6 +111,8 @@ export const sendOTP = async (req, res) => {
       },
       { upsert: true, new: true }
     );
+
+    showDevOtp(emailOrPhone, otp);
 
     // Queue the notification — respond immediately, don't await email/SMS
     if (isEmail) {
@@ -298,12 +302,13 @@ export const verifyOTP = async (req, res) => {
       ).catch((err) => console.error("Login tracking failed:", err.message));
     }
 
-    const accessToken = generateAccessToken(student._id, student.role);
-    const refreshToken = generateRefreshToken(student._id, student.role);
+    const role = effectiveRole(student.role);
+    const accessToken = generateAccessToken(student._id, role);
+    const refreshToken = generateRefreshToken(student._id, role);
 
     res.cookie("refreshToken", refreshToken, refreshCookieOptions);
 
-    const studentData = student.toObject();
+    const studentData = { ...student.toObject(), role };
     delete studentData.password;
     delete studentData.__v;
 
@@ -473,7 +478,7 @@ export const refreshAccessToken = async (req, res) => {
       }
     }
 
-    const newAccessToken = generateAccessToken(user._id, user.role);
+    const newAccessToken = generateAccessToken(user._id, effectiveRole(user.role));
     return res.status(200).json({ accessToken: newAccessToken });
 
   } catch (error) {
@@ -671,7 +676,7 @@ export const revokeAccess = async (req, res) => {
 
     const user = await Student.findOneAndUpdate(
       { email },
-      { $set: { role: "student", permissions: [] } },
+      { $set: { role: "user", permissions: [] } },
       { new: true }
     ).select("email role");
 

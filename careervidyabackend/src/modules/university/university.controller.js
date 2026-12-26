@@ -72,7 +72,8 @@ const safeStringArray = (value, fallback = []) => {
 };
 
 // --- Main Data Handler ---
-const handleUniversityData = async (body, files, existingData = null) => {
+// `upload` is swappable so the admin preview can run the exact same mapping without uploading.
+const handleUniversityData = async (body, files, existingData = null, { upload = uploadToCloudinary } = {}) => {
     // Existing images preserve karo
     let universityImageUrl = existingData ? existingData.universityImage : null;
     let certificateImageUrl = existingData?.recognition?.certificateImage || null;
@@ -80,17 +81,17 @@ const handleUniversityData = async (body, files, existingData = null) => {
     let lmsImageUrl = existingData?.lms?.image || null;
 
     const uniImage = files.find(f => f.fieldname === "universityImage");
-    if (uniImage) universityImageUrl = await uploadToCloudinary(uniImage.buffer, "university_assets/images");
+    if (uniImage) universityImageUrl = await upload(uniImage.buffer, "university_assets/images");
 
     const certImage = files.find(f => f.fieldname === "certificateImage");
-    if (certImage) certificateImageUrl = await uploadToCloudinary(certImage.buffer, "university_assets/certificates");
+    if (certImage) certificateImageUrl = await upload(certImage.buffer, "university_assets/certificates");
 
     const bgImage = files.find(f => f.fieldname === "backgroundImage");
-    if (bgImage) backgroundImageUrl = await uploadToCloudinary(bgImage.buffer, "university_assets/backgrounds");
+    if (bgImage) backgroundImageUrl = await upload(bgImage.buffer, "university_assets/backgrounds");
 
     // ✅ LMS image upload
     const lmsImage = files.find(f => f.fieldname === "lmsImage");
-    if (lmsImage) lmsImageUrl = await uploadToCloudinary(lmsImage.buffer, "university_assets/lms");
+    if (lmsImage) lmsImageUrl = await upload(lmsImage.buffer, "university_assets/lms");
 
     // --- Parse arrays safely ---
     const approvals = safeParseJSON(body.approvals, []);
@@ -107,7 +108,7 @@ const handleUniversityData = async (body, files, existingData = null) => {
             let iconUrl = item.icon || null;
 
             if (file) {
-                iconUrl = await uploadToCloudinary(file.buffer, "university_assets/career_benefits");
+                iconUrl = await upload(file.buffer, "university_assets/career_benefits");
             } else if (!iconUrl && existingData?.careerVidyaBenefits?.benefits?.[index]?.icon) {
                 iconUrl = existingData.careerVidyaBenefits.benefits[index].icon;
             }
@@ -200,7 +201,7 @@ const handleUniversityData = async (body, files, existingData = null) => {
         approvals.map(async (item, index) => {
             const file = files.find(f => f.fieldname === `approvals[${index}][logo]`);
             if (file) {
-                const url = await uploadToCloudinary(file.buffer, "university_assets/logos");
+                const url = await upload(file.buffer, "university_assets/logos");
                 return { name: item.name || "", logo: url };
             }
             const existingLogo = existingData?.approvals?.[index]?.logo || null;
@@ -214,7 +215,7 @@ const handleUniversityData = async (body, files, existingData = null) => {
             let logoUrl = item.logo || null;
             const file = files.find(f => f.fieldname === `courses[${index}][logo]`);
             if (file) {
-                logoUrl = await uploadToCloudinary(file.buffer, "university_assets/logos");
+                logoUrl = await upload(file.buffer, "university_assets/logos");
             } else if (!logoUrl && existingData?.courses?.[index]?.logo) {
                 logoUrl = existingData.courses[index].logo;
             }
@@ -452,5 +453,21 @@ export const searchUniversities = async (req, res) => {
     } catch (error) {
         console.error("Search Error:", error);
         res.status(500).json({ success: false, error: error.message });
+    }
+};
+// POST /preview (admin) — what the page would look like, nothing saved or uploaded.
+// Each uploaded file comes back as "cvfile:<field name>"; the admin panel swaps in its local copy.
+export const previewUniversity = async (req, res) => {
+    try {
+        const files = getFlattenedFiles(req.files).map((f) => ({ fieldname: f.fieldname, buffer: `cvfile:${f.fieldname}` }));
+        const existing = req.body.previewOf ? await University.findById(req.body.previewOf).lean().catch(() => null) : null;
+        const data = await handleUniversityData(req.body, files, existing, { upload: async (marker) => marker });
+        res.json({
+            success: true,
+            data: { ...data, _id: existing?._id || "preview", slug: existing?.slug || slugify(data.name || "preview", { lower: true, strict: true }), sections: existing?.sections || [], layout: existing?.layout || [] },
+        });
+    } catch (err) {
+        console.error("previewUniversity error:", err);
+        res.status(500).json({ success: false, message: err.message });
     }
 };

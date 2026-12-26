@@ -3,7 +3,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import {
-  ArrowRight,
   Play,
   ChevronDown,
   HelpCircle,
@@ -12,13 +11,16 @@ import Header from "@/app/layout/Header";
 import Footer from "@/app/layout/Footer";
 import { useAuth } from "@/context/AuthContext.jsx";
 import { useAuthDialog } from "@/features/auth";
+import AssessmentCards from "@/features/career-finder/components/AssessmentCards.jsx";
 
 export default function CareerFinderPage() {
   // Sign-up uses the site-wide form; the student stays on this page afterwards.
   const { user } = useAuth();
   const isAuthenticated = !!user;
   const { openAuth } = useAuthDialog();
-  const handleOpenSignup = () => openAuth({ onSuccess: () => {} });
+  // Logged in already: take them to the tests instead of a sign-up form.
+  const showTests = () => document.getElementById("career-tests")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  const handleOpenSignup = () => (isAuthenticated ? showTests() : openAuth({ onSuccess: showTests }));
 
   // --- Animation Hooks for "Why Students Trust Us" ---
   const trustSectionRef = useRef(null);
@@ -233,7 +235,7 @@ export default function CareerFinderPage() {
                   onClick={handleOpenSignup}
                   className="cv-btn-cta inline-flex items-center gap-2.5 px-6 py-3 rounded-xl group font-bold cursor-pointer"
                 >
-                  Get Started / Sign Up
+                  {isAuthenticated ? "Start a Career Test" : "Get Started / Sign Up"}
                   <span className="text-lg transition-transform duration-200 group-hover:translate-x-1">
                     →
                   </span>
@@ -258,7 +260,7 @@ export default function CareerFinderPage() {
         {/* =========================================================
             SECTION 2: ASSESSMENTS
             ========================================================= */}
-        <section className="bg-neutral-light border-y border-neutral-border py-16">
+        <section id="career-tests" className="bg-neutral-light border-y border-neutral-border py-16 scroll-mt-24">
           <div className="max-w-7xl mx-auto px-4 space-y-12">
             <div className="text-center space-y-3">
               <h2 className="text-3xl font-extrabold text-neutral-dark tracking-tight">
@@ -277,33 +279,7 @@ export default function CareerFinderPage() {
               </button>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 items-start">
-              {assessments.map((item) => (
-                <div
-                  key={item.id}
-                  className={`p-6 rounded-2xl border flex flex-col justify-between min-h-[240px] transition-all hover:shadow-md ${item.bgColor}`}
-                >
-                  <div className="space-y-4">
-                    <div className="w-7 h-7 bg-white/90 text-primary rounded-full flex items-center justify-center font-bold text-xs shadow-sm">
-                      {item.id}
-                    </div>
-                    <h3 className="font-extrabold text-lg tracking-tight">{item.title}</h3>
-                    <p className="opacity-80 text-xs sm:text-sm leading-relaxed">{item.desc}</p>
-                  </div>
-
-                  <div className="pt-6">
-                    <button
-                      type="button"
-                      onClick={handleOpenSignup}
-                      className="cv-btn-cta inline-flex items-center gap-1 text-xs px-4 py-2 rounded-lg shadow-sm group cursor-pointer"
-                    >
-                      Start Now
-                      <ArrowRight className="w-3 h-3 transition-transform group-hover:translate-x-1" />
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
+            <AssessmentCards fallback={assessments} />
           </div>
         </section>
 

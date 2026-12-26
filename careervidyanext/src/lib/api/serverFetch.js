@@ -1,6 +1,7 @@
 import { assetUrl } from "./assets.js";
+import { API_URL } from "./apiUrl.js";
 export const serverFetch = async (path, options = {}) => {
-  const baseURL = process.env.API_URL;
+  const baseURL = API_URL;
 
   // ✅ Fail loud and fast if the env var is missing, instead of silently
   // building an "undefined/api/v1/..." URL that fails confusingly later.

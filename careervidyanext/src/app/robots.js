@@ -6,7 +6,7 @@ export default function robots() {
       {
         userAgent: "*",
         allow: "/",
-        disallow: [...PRIVATE_PREFIXES.map((p) => `${p}/`), ...PRIVATE_PREFIXES, "/api/", "/newsletter/", "/compare", "/coming-soon"],
+        disallow: [...PRIVATE_PREFIXES.map((p) => `${p}/`), ...PRIVATE_PREFIXES, "/api/", "/newsletter/", "/compare", "/coming-soon", "/preview/"],
       },
     ],
     sitemap: `${SITE.url}/sitemap.xml`,

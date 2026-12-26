@@ -1,7 +1,7 @@
 import { organizationLd, websiteLd } from "@/lib/seo";
 import { SITE } from "@/config/seo";
 import JsonLd from "@/components/seo/JsonLd";
-import { Poppins } from "next/font/google";
+import localFont from "next/font/local";
 import { GoogleAnalytics, GoogleTagManager } from "@next/third-parties/google";
 import GtmRouteTracker from "@/components/analytics/GtmRouteTracker.jsx";
 
@@ -21,17 +21,28 @@ import { PREFERENCES_BOOT_SCRIPT } from "@/lib/i18n/index.js";
 import QueryProvider from "@/providers/QueryProvider.jsx";
 import { Toaster } from "sonner";
 
-const poppins = Poppins({
+// Poppins ships with the site (src/app/fonts/poppins, Latin, SIL Open Font License), so the font is
+// identical everywhere — no download from Google at build time or on a laptop that can't reach it.
+const poppins = localFont({
     variable: "--font-poppins",
-    subsets: ["latin"],
-    weight: ["400", "500", "600", "700", "800", "900"],
     display: "swap",
+    src: [
+        { path: "./fonts/poppins/Poppins-400.woff2", weight: "400", style: "normal" },
+        { path: "./fonts/poppins/Poppins-500.woff2", weight: "500", style: "normal" },
+        { path: "./fonts/poppins/Poppins-600.woff2", weight: "600", style: "normal" },
+        { path: "./fonts/poppins/Poppins-700.woff2", weight: "700", style: "normal" },
+        { path: "./fonts/poppins/Poppins-800.woff2", weight: "800", style: "normal" },
+        { path: "./fonts/poppins/Poppins-900.woff2", weight: "900", style: "normal" },
+    ],
 });
 
 const GTM_ID = process.env.NEXT_PUBLIC_GTM_ID;
 // Optional: load GA4 directly as well. Only set this if GA4 is NOT also added as a tag
 // inside the GTM container, otherwise every page view is counted twice.
 const GA_ID = process.env.NEXT_PUBLIC_GA_ID;
+// Google Search Console "HTML tag" verification. Accepts the code alone or the whole
+// <meta name="google-site-verification" content="…"> tag pasted as-is.
+const GSC_CODE = (process.env.NEXT_PUBLIC_GSC_VERIFICATION || "").replace(/^.*content=["']?([^"'\s>]+).*$/s, "$1").trim();
 
 // Site-wide defaults only. Each page sets its own title, description and
 // canonical through pageMetadata() / buildMetadata() in src/lib/seo.js; no
@@ -45,6 +56,7 @@ export const metadata = {
     twitter: { card: "summary_large_image", site: SITE.twitter, images: [SITE.ogImage] },
     icons: { icon: "/favicon.ico" },
     formatDetection: { telephone: false },
+    ...(GSC_CODE && { verification: { google: GSC_CODE } }),
 };
 
 export const viewport = {

@@ -27,9 +27,14 @@ const createUploader = ({
     cloudinary,
     params: async (req, file) => {
       const ext = file.originalname.split(".").pop().toLowerCase();
-      const baseName = file.originalname
-        .replace(/\.[^/.]+$/, "")
-        .replace(/\s+/g, "-");
+      // Safe public id: letters, digits, - and _ only ("NEW CV (1).pdf" → "NEW-CV-1"),
+      // so the file link never breaks on spaces or brackets.
+      const baseName =
+        file.originalname
+          .replace(/\.[^/.]+$/, "")
+          .replace(/[^A-Za-z0-9_-]+/g, "-")
+          .replace(/^-+|-+$/g, "")
+          .slice(0, 80) || "file";
 
       // ===============================
       // 📄 RAW FILES (PDF / DOC)
@@ -42,7 +47,7 @@ const createUploader = ({
       ) {
         return {
           folder: `${folder}/documents`,
-          public_id: `${Date.now()}-${baseName}`,
+          public_id: `${Date.now()}-${baseName}.${ext}`, // raw files keep the extension (correct type when opened)
           resource_type: "raw",        // 🔥 FIX
           access_mode: "public",       // 🔥 FIX
         };

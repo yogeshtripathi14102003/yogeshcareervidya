@@ -2,11 +2,11 @@
 // Universities with backend filters: fee budget, approval, mode, state, name, sort.
 // Works for one course (course page), a domain (explore page), a specialization, or all.
 // With `syncUrl`, filters live in the address bar so a filtered list can be shared.
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
 import { Filter, RotateCcw, X } from "lucide-react";
-import { useDebounce } from "@/hooks";
+import { useApiQuery, useDebounce } from "@/hooks";
 import { useT } from "@/context/PreferencesContext.jsx";
 import { catalogService } from "@/services";
 import { UniversityCard } from "./Cards.jsx";
@@ -28,7 +28,7 @@ const SORTS = [
   { key: "rating", label: "Rating" },
   { key: "name", label: "Name (A–Z)" },
 ];
-const KEYS = ["sort", "budget", "approval", "mode", "state", "uq"];
+const KEYS = ["course", "sort", "budget", "approval", "mode", "state", "uq"];
 const PAGE = 12;
 
 const Select = ({ label, value, onChange, children }) => (
@@ -40,17 +40,21 @@ const Select = ({ label, value, onChange, children }) => (
   </label>
 );
 
-function Finder({ course, domain, specialization, title, subtitle, syncUrl = false, id = "universities" }) {
+// pickCourse: adds a "Course" filter (all universities page). pageSize / autoLoad: bigger pages that
+// keep loading while scrolling, so every university can be reached without clicking.
+function Finder({ course: fixedCourse, domain, specialization, title, subtitle, syncUrl = false, id = "universities", pickCourse = false, pageSize = PAGE, autoLoad = false }) {
   const t = useT();
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
-  const initial = () => Object.fromEntries(KEYS.map((k) => [k, (syncUrl && params.get(k)) || (k === "sort" ? (course ? "fees-asc" : "popular") : "")]));
+  const initial = () => Object.fromEntries(KEYS.map((k) => [k, (syncUrl && params.get(k)) || (k === "sort" ? (fixedCourse ? "fees-asc" : "popular") : "")]));
   const [f, setF] = useState(initial);
   const [showFilters, setShowFilters] = useState(false);
   const uq = useDebounce(f.uq, 350);
   const set = (k, v) => setF((s) => ({ ...s, [k]: v }));
-  const reset = () => setF({ sort: course ? "fees-asc" : "popular", budget: "", approval: "", mode: "", state: "", uq: "" });
+  const reset = () => setF({ course: "", sort: fixedCourse ? "fees-asc" : "popular", budget: "", approval: "", mode: "", state: "", uq: "" });
+  const course = fixedCourse || (pickCourse ? f.course : "");
+  const domains = useApiQuery(["catalog", "domains"], () => catalogService.domains(), { enabled: pickCourse, staleTime: 5 * 60 * 1000 });
 
   useEffect(() => {
     if (!syncUrl) return;
@@ -59,7 +63,7 @@ function Finder({ course, domain, specialization, title, subtitle, syncUrl = fal
     const next = sp.toString();
     if (next !== params.toString()) router.replace(`${pathname}${next ? `?${next}` : ""}`, { scroll: false });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [f.sort, f.budget, f.approval, f.mode, f.state, uq, syncUrl]);
+  }, [f.course, f.sort, f.budget, f.approval, f.mode, f.state, uq, syncUrl]);
 
   const query = useMemo(() => {
     const [min, max] = (f.budget || "-").split("-");
@@ -67,9 +71,9 @@ function Finder({ course, domain, specialization, title, subtitle, syncUrl = fal
       ...(course && { course }), ...(domain && { domain }), ...(specialization && { specialization }),
       sort: f.sort || "popular", ...(min && { feeMin: min }), ...(max && { feeMax: max }),
       ...(f.approval && { approval: f.approval }), ...(f.mode && { mode: f.mode }), ...(f.state && { state: f.state }), ...(uq && { q: uq }),
-      limit: PAGE,
+      limit: pageSize,
     };
-  }, [course, domain, specialization, f.sort, f.budget, f.approval, f.mode, f.state, uq]);
+  }, [course, domain, specialization, f.sort, f.budget, f.approval, f.mode, f.state, uq, pageSize]);
 
   const q = useInfiniteQuery({
     queryKey: ["catalog", "universities", query],
@@ -83,10 +87,29 @@ function Finder({ course, domain, specialization, title, subtitle, syncUrl = fal
   const rows = pages.flatMap((p) => p?.data || []);
   const facets = pages[0]?.facets || {};
   const total = pages[0]?.pagination?.total ?? 0;
-  const active = KEYS.filter((k) => k !== "sort" && f[k]).length;
+  const active = KEYS.filter((k) => k !== "sort" && f[k] && (k !== "course" || pickCourse)).length;
+
+  // Keep loading as the end of the list scrolls into view.
+  const sentinel = useRef(null);
+  useEffect(() => {
+    if (!autoLoad || !sentinel.current || !q.hasNextPage) return;
+    const io = new IntersectionObserver((entries) => entries[0].isIntersecting && !q.isFetchingNextPage && q.fetchNextPage(), { rootMargin: "600px" });
+    io.observe(sentinel.current);
+    return () => io.disconnect();
+  }, [autoLoad, q, rows.length]);
 
   const filters = (
     <div className="space-y-3">
+      {pickCourse && (
+        <Select label={t("Course")} value={f.course} onChange={(v) => set("course", v)}>
+          <option value="">{t("All courses")}</option>
+          {(domains.data || []).filter((d) => d.courses?.length).map((d) => (
+            <optgroup key={d.slug} label={d.name}>
+              {d.courses.map((c) => <option key={c.slug} value={c.slug}>{c.name}{c.universities ? ` (${c.universities})` : ""}</option>)}
+            </optgroup>
+          ))}
+        </Select>
+      )}
       <label className="block">
         <span className="mb-1 block text-xs font-semibold text-slate-600">{t("University name")}</span>
         <input value={f.uq} onChange={(e) => set("uq", e.target.value)} placeholder={t("e.g. Amity")} className="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm focus:border-[var(--cv-primary)] focus:outline-none" />
@@ -172,6 +195,7 @@ function Finder({ course, domain, specialization, title, subtitle, syncUrl = fal
               <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                 {rows.map((u) => <li key={u._id}><UniversityCard u={u} courseSlug={course} /></li>)}
               </ul>
+              {autoLoad && <div ref={sentinel} aria-hidden="true" />}
               {q.hasNextPage && (
                 <div className="mt-5 text-center">
                   <button type="button" onClick={() => q.fetchNextPage()} disabled={q.isFetchingNextPage} className="rounded-xl border border-[var(--cv-primary)] px-5 py-2 text-sm font-semibold text-[var(--cv-primary)] hover:bg-[var(--cv-primary)] hover:text-white disabled:opacity-60">

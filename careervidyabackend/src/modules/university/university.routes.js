@@ -3,7 +3,7 @@ import multer from "multer";
 import { authenticate as authMiddleware } from "../../common/middlewares/auth.middleware.js";
 import { requireRole } from "../../common/middlewares/role.middleware.js";
 import {
-    createUniversity,
+    createUniversity, previewUniversity,
     getUniversities,
     getUniversityOptions,
     getUniversityById,
@@ -49,6 +49,7 @@ router.get("/search/all", searchUniversities);
 router.get("/:id", getUniversityById);
 
 /* ---------- Admin only ---------- */
+router.post("/preview", adminOnly, universityUploadFields, previewUniversity); // nothing saved
 router.post("/", adminOnly, universityUploadFields, createUniversity);
 router.put("/:id", adminOnly, universityUploadFields, updateUniversity);
 router.delete("/:id", adminOnly, deleteUniversity);

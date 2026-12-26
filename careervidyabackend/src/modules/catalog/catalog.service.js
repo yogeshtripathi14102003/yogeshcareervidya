@@ -59,20 +59,53 @@ const publicCoupons = (filter) => couponService.listPublic({ ...filter, limit: 6
 // Short course name for search words: "Online MBA" → "MBA".
 const shortWord = (name = "") => String(name).replace(/\([^)]*\)/g, "").replace(/\bonline\b/i, "").trim();
 
+// Which universities teach a specialization. An offering (university × course) teaches it when
+// the admin ticked it — or when the admin hasn't ticked any specialization for that course yet
+// ("open" offering: the university is assumed to offer all of the course's specializations).
+// Ticking specializations on an offering makes its answer exact from then on.
+const NO_SPECS = { $or: [{ specializations: { $size: 0 } }, { specializations: { $exists: false } }] };
+const teachesSpec = (specIds, courseIds) => ({
+  $or: [{ specializations: { $in: specIds } }, { course: { $in: courseIds }, ...NO_SPECS }],
+});
+const teaches = (offering, spec) => {
+  const list = offering.specializations || [];
+  return list.length ? list.some((x) => idStr(x?._id || x) === idStr(spec)) : idStr(offering.course?._id || offering.course) === idStr(spec.course);
+};
+/** Universities (and lowest fee) per specialization, for a list of specialization docs { _id, course }. */
+async function specUniversityCounts(specs) {
+  if (!specs.length) return new Map();
+  const ids = specs.map((x) => x._id);
+  const courseIds = [...new Set(specs.map((x) => idStr(x.course?._id || x.course)))].map(oid);
+  const [explicit, open] = await Promise.all([
+    Offering.aggregate([{ $match: { isActive: true, specializations: { $in: ids } } }, { $unwind: "$specializations" }, { $match: { specializations: { $in: ids } } }, { $group: { _id: "$specializations", n: { $sum: 1 }, minFee: { $min: "$fees.amount" } } }]),
+    Offering.aggregate([{ $match: { isActive: true, course: { $in: courseIds }, ...NO_SPECS } }, { $group: { _id: "$course", n: { $sum: 1 }, minFee: { $min: "$fees.amount" } } }]),
+  ]);
+  const ex = new Map(explicit.map((c) => [idStr(c._id), c]));
+  const op = new Map(open.map((c) => [idStr(c._id), c]));
+  const minOf = (...v) => (v.filter((x) => x != null).length ? Math.min(...v.filter((x) => x != null)) : null);
+  return new Map(specs.map((x) => {
+    const a = ex.get(idStr(x)) || {};
+    const b = op.get(idStr(x.course?._id || x.course)) || {};
+    return [idStr(x), { n: (a.n || 0) + (b.n || 0), minFee: minOf(a.minFee, b.minFee) }];
+  }));
+}
+
 export const catalogService = {
   // ---------------------------------------------------------------- domains
   async domains() {
     return cache.wrap("catalog:domains", 300, async () => {
-      const [domains, courses, offers] = await Promise.all([
+      const [domains, courses, offers, specs] = await Promise.all([
         Domain.find({ isActive: true }).sort({ order: 1, name: 1 }).lean(),
         Course.find(PUBLISHED).select(COURSE_CARD).sort({ name: 1 }).lean(),
         Offering.aggregate([{ $match: { isActive: true } }, { $group: { _id: "$course", universities: { $sum: 1 }, minFee: { $min: "$fees.amount" } } }]),
+        Specialization.aggregate([{ $match: { status: "published" } }, { $group: { _id: "$course", n: { $sum: 1 } } }]),
       ]);
       const stat = new Map(offers.map((o) => [idStr(o._id), o]));
+      const specCount = new Map(specs.map((s) => [idStr(s._id), s.n]));
       return domains.map((d) => {
         const list = courses
           .filter((c) => idStr(c.domain) === idStr(d))
-          .map((c) => ({ _id: c._id, name: c.name, slug: c.slug, level: c.category || "", duration: c.duration || "", logo: c.courseLogo?.url || "", universities: stat.get(idStr(c))?.universities || 0, minFee: stat.get(idStr(c))?.minFee ?? null }));
+          .map((c) => ({ _id: c._id, name: c.name, slug: c.slug, level: c.category || "", duration: c.duration || "", logo: c.courseLogo?.url || "", tag: c.tag || "", specializations: specCount.get(idStr(c)) || 0, universities: stat.get(idStr(c))?.universities || 0, minFee: stat.get(idStr(c))?.minFee ?? null }));
         return { _id: d._id, name: d.name, slug: d.slug, shortName: d.shortName, description: d.description, icon: d.icon, courseCount: list.length, courses: list };
       });
     });
@@ -131,8 +164,8 @@ export const catalogService = {
     }
     if (q.specialization) {
       const sf = { slug: q.specialization, ...(course && { course: course._id }) };
-      const specs = await Specialization.find(sf).select("_id").lean();
-      om.specializations = { $in: specs.map((s) => s._id) };
+      const specs = await Specialization.find(sf).select("_id course").lean();
+      (om.$and ||= []).push(teachesSpec(specs.map((s) => s._id), [...new Set(specs.map((s) => idStr(s.course)))].map(oid)));
     }
     if (q.mode) om.mode = new RegExp(`^${escapeRx(q.mode)}$`, "i");
     // Fee ranges overlap the wanted budget: lowest ≤ max budget, highest ≥ min budget.
@@ -211,9 +244,7 @@ export const catalogService = {
       Specialization.find(filter).select("name slug shortDescription image course duration order").populate("course", "name slug category").sort({ order: 1, name: 1 }).skip((p.page - 1) * p.limit).limit(p.limit).lean(),
       Specialization.countDocuments(filter),
     ]);
-    const counts = new Map(
-      (await Offering.aggregate([{ $match: { isActive: true, specializations: { $in: rows.map((r) => r._id) } } }, { $unwind: "$specializations" }, { $group: { _id: "$specializations", n: { $sum: 1 }, minFee: { $min: "$fees.amount" } } }])).map((c) => [idStr(c._id), c])
-    );
+    const counts = await specUniversityCounts(rows.filter((r) => r.course));
     const data = rows.filter((s) => s.course).map((s) => ({
       _id: s._id, name: s.name, slug: s.slug, shortDescription: s.shortDescription, image: s.image, duration: s.duration,
       course: { name: s.course.name, slug: s.course.slug, level: s.course.category || "" },
@@ -237,8 +268,7 @@ export const catalogService = {
         relatedBlogs({ courses: [course._id], domains: domain ? [domain._id] : [], words: [shortWord(course.name)] }),
         domain ? Course.find({ domain: domain._id, _id: { $ne: course._id }, ...PUBLISHED }).select(COURSE_CARD).limit(8).lean() : [],
       ]);
-      const specCount = new Map();
-      for (const o of offerings) for (const s of o.specializations || []) specCount.set(idStr(s), (specCount.get(idStr(s)) || 0) + 1);
+      const specCount = new Map(specs.map((s) => [idStr(s), offerings.filter((o) => teaches(o, { ...s, course: course._id })).length]));
       return {
         course: { _id: course._id, name: course.name, slug: course.slug, level: course.category || "", duration: course.duration || "" },
         domain,
@@ -309,9 +339,9 @@ export const catalogService = {
         publicCoupons({ course: course._id }),
         relatedBlogs({ specializations: [spec._id], courses: [course._id], words: [spec.name] }),
       ]);
-      // Universities that list this specialization; if none list any, show every university with the course.
+      // Universities that teach this specialization (ticked, or course offered with none ticked yet).
       const confirmed = offerings.filter((o) => (o.specializations || []).some((s) => idStr(s) === idStr(spec)));
-      const pool = confirmed.length ? confirmed : offerings;
+      const pool = offerings.filter((o) => teaches(o, spec));
       return {
         specialization: spec,
         course: { _id: course._id, name: course.name, slug: course.slug, level: course.category || "", duration: course.duration || "", logo: course.courseLogo?.url || "" },

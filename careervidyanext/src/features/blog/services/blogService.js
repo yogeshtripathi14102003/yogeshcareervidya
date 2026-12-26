@@ -1,12 +1,12 @@
 import { WORDS_PER_MINUTE } from "../constants/blogConstants.js";
 
 /** Strips HTML tags for a plain-text word count / excerpt source. */
-const stripHtml = (html = "") => html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+const stripHtml = (html = "") => html.replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
 
 /** Estimated reading time in minutes from a blog's content blocks. */
 export const estimateReadingTime = (contentBlocks = []) => {
   const text = contentBlocks
-    .filter((b) => b?.type === "paragraph" || b?.type === "quote")
+    .filter((b) => ["paragraph", "quote", "html", "heading", "subheading"].includes(b?.type))
     .map((b) => b.text || "")
     .join(" ");
   const wordCount = stripHtml(text).split(" ").filter(Boolean).length;
@@ -15,7 +15,7 @@ export const estimateReadingTime = (contentBlocks = []) => {
 
 /** First ~155 characters of plain text, for a meta-description-style excerpt. */
 export const getExcerpt = (contentBlocks = [], maxLength = 155) => {
-  const firstParagraph = contentBlocks.find((b) => b?.type === "paragraph");
+  const firstParagraph = contentBlocks.find((b) => b?.type === "paragraph" || b?.type === "html");
   const text = stripHtml(firstParagraph?.text || "");
   return text.length > maxLength ? `${text.slice(0, maxLength).trim()}…` : text;
 };

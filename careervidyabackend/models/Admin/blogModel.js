@@ -90,6 +90,8 @@ const blogSchema = new mongoose.Schema(
           "table",
           "quote",
           "code",
+          // one rich-text body (the editor): text, headings, images, tables and video in any order
+          "html",
         ],
         required: true,
       },
