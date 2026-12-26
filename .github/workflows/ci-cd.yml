@@ -185,6 +185,22 @@ jobs:
       packages: read
     steps:
       - uses: actions/checkout@v4
+      - name: Check the server secrets
+        env:
+          KEY: ${{ secrets.VPS_SSH_KEY }}
+          HOST: ${{ secrets.VPS_HOST }}
+          LOGIN: ${{ secrets.VPS_USER }}
+        run: |
+          [ -n "$HOST" ] || { echo "::error::Secret VPS_HOST is empty or missing"; exit 1; }
+          [ -n "$LOGIN" ] || { echo "::error::Secret VPS_USER is empty or missing"; exit 1; }
+          [ -n "$KEY" ] || { echo "::error::Secret VPS_SSH_KEY is empty or missing"; exit 1; }
+          umask 077
+          printf '%s\n' "$KEY" | tr -d '\r' > /tmp/k
+          echo "VPS_SSH_KEY has $(wc -l < /tmp/k) lines"
+          grep -q "BEGIN OPENSSH PRIVATE KEY" /tmp/k || echo "::warning::VPS_SSH_KEY has no 'BEGIN OPENSSH PRIVATE KEY' line"
+          if grep -q "^ssh-ed25519 " /tmp/k; then rm -f /tmp/k; echo "::error::VPS_SSH_KEY holds the PUBLIC key (ssh-ed25519 ...). It needs the private key."; exit 1; fi
+          if ssh-keygen -lf /tmp/k; then echo "Key fingerprint above must match the server's (ssh-keygen -lf /home/deploy/.ssh/authorized_keys)"; else rm -f /tmp/k; echo "::error::VPS_SSH_KEY is not a valid private key"; exit 1; fi
+          rm -f /tmp/k
       - name: Copy deploy files to the server
         uses: appleboy/scp-action@v0.1.7
         with:
@@ -224,6 +240,22 @@ jobs:
       packages: read
     steps:
       - uses: actions/checkout@v4
+      - name: Check the server secrets
+        env:
+          KEY: ${{ secrets.VPS_SSH_KEY }}
+          HOST: ${{ secrets.VPS_HOST }}
+          LOGIN: ${{ secrets.VPS_USER }}
+        run: |
+          [ -n "$HOST" ] || { echo "::error::Secret VPS_HOST is empty or missing"; exit 1; }
+          [ -n "$LOGIN" ] || { echo "::error::Secret VPS_USER is empty or missing"; exit 1; }
+          [ -n "$KEY" ] || { echo "::error::Secret VPS_SSH_KEY is empty or missing"; exit 1; }
+          umask 077
+          printf '%s\n' "$KEY" | tr -d '\r' > /tmp/k
+          echo "VPS_SSH_KEY has $(wc -l < /tmp/k) lines"
+          grep -q "BEGIN OPENSSH PRIVATE KEY" /tmp/k || echo "::warning::VPS_SSH_KEY has no 'BEGIN OPENSSH PRIVATE KEY' line"
+          if grep -q "^ssh-ed25519 " /tmp/k; then rm -f /tmp/k; echo "::error::VPS_SSH_KEY holds the PUBLIC key (ssh-ed25519 ...). It needs the private key."; exit 1; fi
+          if ssh-keygen -lf /tmp/k; then echo "Key fingerprint above must match the server's (ssh-keygen -lf /home/deploy/.ssh/authorized_keys)"; else rm -f /tmp/k; echo "::error::VPS_SSH_KEY is not a valid private key"; exit 1; fi
+          rm -f /tmp/k
       - name: Copy deploy files to the server
         uses: appleboy/scp-action@v0.1.7
         with:
