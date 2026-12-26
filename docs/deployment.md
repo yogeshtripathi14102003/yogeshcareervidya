@@ -128,6 +128,8 @@ Run it again whenever staging needs fresh data.
 **Undo a release:** Actions → CI/CD → **Run workflow** → `rollback-live` (needs approval). On the
 server, the same thing is `bash deploy/deploy.sh rollback`.
 
+**Staging nginx** is its own file (`deploy/nginx/host/staging.conf`), separate from the live one, so it can be installed without touching careervidya.in.
+
 **Status / memory:** `bash deploy/deploy.sh status`. The standby copy uses RAM. On a small VPS,
 run `stop-standby` once you're happy with a release. Rollback then takes about 30 s instead of 2 s.
 
