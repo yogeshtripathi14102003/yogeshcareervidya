@@ -43,7 +43,7 @@ export function DocItem({ doc, onPreview }) {
 export function DocPreviewModal({ doc, onClose }) {
   const t = useT();
   if (!doc) return null;
-  const url = assetUrl(doc.fileUrl);
+  const url = assetUrl(doc.fileUrl, "", { original: true });
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" onClick={onClose} role="dialog" aria-modal="true" aria-label={doc.fileName}>
       <div className="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-xl bg-white shadow-2xl" onClick={(e) => e.stopPropagation()}>

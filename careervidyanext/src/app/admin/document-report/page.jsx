@@ -28,7 +28,7 @@ const fileIcon = (type) => {
 };
 
 // Same-origin URL for a stored file (never the backend host).
-const toSecureUrl = (url) => assetUrl(url, url);
+const toSecureUrl = (url) => assetUrl(url, url, { original: true });
 
 const MONTH_NAMES  = ["January","February","March","April","May","June","July","August","September","October","November","December"];
 const MONTH_SHORT  = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];

@@ -533,7 +533,7 @@ export default function SuggestWizard() {
       </div>
       <FounderProgress pct={pct} index={index} total={flow.length} />
       <p className="mb-6 mt-3 text-center text-[17px] leading-snug text-slate-800 sm:text-xl">
-        {t("Hey! I'm Abhimanyu Singh Chouhan,")} <b className="font-bold text-slate-900">{t("Founder of")}</b> <b className="font-bold text-[var(--cv-primary)]">CareerVidya</b>
+        {t("Welcome! I’m Abhimanyu Singh,")} <b className="font-bold text-slate-900">{t("Founder of")}</b> <b className="font-bold text-[var(--cv-primary)]">CareerVidya</b>
       </p>
 
       {chips.length > 0 && (
@@ -585,7 +585,7 @@ function FounderProgress({ pct, index, total }) {
           className="absolute top-1/2 block h-14 w-14 -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-full bg-[var(--cv-primary-light)] shadow-md ring-4 ring-white transition-[left] duration-700 ease-out sm:h-[72px] sm:w-[72px]"
           style={{ left: `${pct}%` }}
         >
-          <Image src="/images/founder-avatar.webp" alt={t("Abhimanyu Singh Chouhan, Founder of CareerVidya")} width={144} height={144} priority className="h-full w-full object-cover" />
+          <Image src="/images/founder-avatar.webp" alt={t("Abhimanyu Singh, Founder of Career Vidya")} width={144} height={144} priority className="h-full w-full object-cover" />
         </span>
       </div>
       <span className="w-9 shrink-0 text-right text-xs font-bold text-[var(--cv-primary)]">{pct}%</span>

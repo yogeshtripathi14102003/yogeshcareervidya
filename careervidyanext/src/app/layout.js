@@ -10,8 +10,7 @@ import "./globals.css";
 import AutoLogout from "../app/components/AutoLogout.js";
 import VisitorTracker from "@/app/components/VisitorTracker.jsx";
 import CopyProtection from "./components/CopyProtection";
-import ChatbotFloating from "./components/ChatbotFloating";
-import FloatingButtons from "./components/FloatingButtons";
+import SiteExtras from "@/components/layout/SiteExtras.jsx";
 import PublicOnly from "@/components/layout/PublicOnly.jsx";
 
 import { AuthProvider } from "@/context/AuthContext.jsx";
@@ -95,12 +94,11 @@ export default function RootLayout({ children }) {
                         {(GTM_ID || GA_ID) && <GtmRouteTracker />}
 
                         <PublicOnly>
-                          <FloatingButtons
+                          <SiteExtras
                               whatsappNumber="919289716667"
                               callNumber="919289716667"
                               videoUrl="https://www.youtube.com/embed/VIDEO_ID"
                           />
-                          <ChatbotFloating />
                         </PublicOnly>
 
                         {children}

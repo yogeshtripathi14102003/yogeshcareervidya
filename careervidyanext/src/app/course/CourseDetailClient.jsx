@@ -3,6 +3,7 @@
 import React, { useEffect } from "react";
 import Image from "next/image";
 import { useIsGuest } from "@/features/auth/GuestOnly.jsx";
+import { useAuth } from "@/context/AuthContext.jsx";
 
 import Header from "@/app/layout/Header.jsx";
 import Footer from "@/app/layout/Footer.jsx";
@@ -238,6 +239,7 @@ export default function CourseDetailClient({ course, graph, preview = false }) {
   // Every section is always shown; the section bar scrolls to them.
   const activeTab = "all";
   const isLoggedIn = !useIsGuest();
+  const { isLoading: authLoading } = useAuth();
 
   // ==========================================================
   // LOGIN CHECK
@@ -325,7 +327,7 @@ export default function CourseDetailClient({ course, graph, preview = false }) {
   const shouldShowDetailSignup =
     activeTab === "all" &&
     !preview &&
-    !isLoggedIn &&
+    (authLoading || !isLoggedIn) &&
     !skipDetailSignupSlugs.includes(course?.slug);
 
   // ==========================================================
@@ -394,7 +396,13 @@ export default function CourseDetailClient({ course, graph, preview = false }) {
               DETAIL SIGNUP
               ================================================== */}
 
-          {shouldShowDetailSignup && <Detailsignup courseName={course?.name} universities={(graph?.universities?.length ? graph.universities : course?.universities) || []} />}
+          {/* While the login state loads, the form keeps its place but stays invisible:
+              guests then see it without the page jumping, logged-in users never see it. */}
+          {shouldShowDetailSignup && (
+            <div className={authLoading ? "invisible" : undefined} aria-hidden={authLoading || undefined}>
+              <Detailsignup courseName={course?.name} universities={(graph?.universities?.length ? graph.universities : course?.universities) || []} />
+            </div>
+          )}
 
           {slot("start")}
           {/* ==================================================

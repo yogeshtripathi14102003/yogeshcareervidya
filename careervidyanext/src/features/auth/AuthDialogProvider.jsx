@@ -13,12 +13,17 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "@/context/AuthContext.jsx";
 import { dashboardPathFor } from "@/lib/auth/session.js";
-import AuthDialog from "./components/AuthDialog.jsx";
+import dynamic from "next/dynamic";
+
+// The dialog (forms, validation) is downloaded only when someone first opens it,
+// so ordinary page views don't pay for it.
+const AuthDialog = dynamic(() => import("./components/AuthDialog.jsx"), { ssr: false });
 
 const AuthDialogContext = createContext(null);
 
 export function AuthDialogProvider({ children }) {
   const [state, setState] = useState({ open: false, mode: "register", defaults: undefined });
+  const [used, setUsed] = useState(false); // mount the dialog after its first open
   const onSuccessRef = useRef(null);
 
   const { isAuthenticated, isLoading, role, user } = useAuth();
@@ -39,6 +44,7 @@ export function AuthDialogProvider({ children }) {
       return;
     }
     onSuccessRef.current = onSuccess || null;
+    setUsed(true);
     setState({ open: true, mode, defaults });
   }, []);
 
@@ -67,14 +73,14 @@ export function AuthDialogProvider({ children }) {
   return (
     <AuthDialogContext.Provider value={value}>
       {children}
-      <AuthDialog
+      {used && <AuthDialog
         open={state.open}
         mode={state.mode}
         defaults={state.defaults}
         onModeChange={setMode}
         onClose={closeAuth}
         onDone={handleDone}
-      />
+      />}
     </AuthDialogContext.Provider>
   );
 }

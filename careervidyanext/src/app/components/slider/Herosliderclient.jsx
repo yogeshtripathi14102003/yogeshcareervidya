@@ -5,6 +5,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import api from "@/lib/api";
 import { ENDPOINTS } from "@/lib/api/endpoints.js";
+import { cldUrl } from "@/lib/cloudinary.js";
 
 let globalBannerCache = null;
 
@@ -17,8 +18,9 @@ function formatBanners(banners) {
   const lastClone = heroBanners[heroBanners.length - 1];
   return [lastClone, ...heroBanners, firstClone].map((b) => ({
     ...b,
-    desktopUrl: b.desktopImage?.url || b.image?.desktop?.url,
-    mobileUrl: b.mobileImage?.url || b.image?.mobile?.url,
+    // smaller WebP/AVIF copies from Cloudinary (phones get a narrower one)
+    desktopUrl: cldUrl(b.desktopImage?.url || b.image?.desktop?.url, 1920),
+    mobileUrl: cldUrl(b.mobileImage?.url || b.image?.mobile?.url, 828),
   }));
 }
 
@@ -42,7 +44,7 @@ const getAlt = (slide, realIndex) => {
   return alt?.toString().trim() || `CareerVidya offer banner ${realIndex}`;
 };
 
-export default function HeroSliderClient({ initialBanners = [] }) {
+export default function HeroSliderClient({ initialBanners = null }) {
   const [slides, setSlides] = useState(() => {
     if (initialBanners && initialBanners.length > 0) {
       const formatted = formatBanners(initialBanners);
@@ -61,7 +63,9 @@ export default function HeroSliderClient({ initialBanners = [] }) {
   const preloadedRef = useRef(false);
 
   useEffect(() => {
-    if (slides.length > 0) return;
+    // Ask again only when the server couldn't; an empty list is an answer
+    // (asking again would flash a grey box and push the page down).
+    if (slides.length > 0 || Array.isArray(initialBanners)) return;
 
     const fetchBanners = async () => {
       setIsClientFetching(true);
@@ -80,7 +84,7 @@ export default function HeroSliderClient({ initialBanners = [] }) {
     };
 
     fetchBanners();
-  }, [slides.length]);
+  }, [slides.length, initialBanners]);
 
   useEffect(() => {
     if (slides.length < 2 || preloadedRef.current) return;

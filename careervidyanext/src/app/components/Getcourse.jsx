@@ -96,6 +96,9 @@ const sidebarItems = [
 ];
 
 const ROWS = 3;
+// Cards beyond 3 rows on phones (3 cols) / tablets (4 cols) are hidden by CSS.
+// display: contents keeps the card itself as the grid item.
+const slotClass = (i) => (i < 3 * ROWS - 1 ? "contents" : i < 4 * ROWS - 1 ? "hidden md:contents" : "hidden lg:contents");
 
 const normalizeSlug = (s) => (s || "").toString().trim().toLowerCase();
 
@@ -498,8 +501,10 @@ export default function CoursesClient({ initialCourses = [] }) {
     return allCourses.filter((c) => (c.name || "").toLowerCase().includes(q));
   }, [allCourses, popupSearch]);
 
-  // 3 full rows: (cols × 3) slots, minus 1 for the static featured card
-  const maxApiCoursesLimit = cols * ROWS - 1;
+  // 3 full rows minus 1 for the static featured card. Always render the
+  // desktop count (6 columns) and let CSS hide the extras on phones (3 cols)
+  // and tablets (4 cols): the grid then looks the same before and after JS.
+  const maxApiCoursesLimit = 6 * ROWS - 1;
   const visibleCourses = displayCourses.slice(0, maxApiCoursesLimit);
 
   const jsonLd = {
@@ -609,7 +614,7 @@ export default function CoursesClient({ initialCourses = [] }) {
 
               {loading
                 ? Array.from({ length: maxApiCoursesLimit }).map((_, i) => (
-                    <SkeletonCard key={i} />
+                    <div key={i} className={slotClass(i)}><SkeletonCard /></div>
                   ))
                 : visibleCourses.map((course, index) => {
                 // ── Trending badge: Working Prof + Priority Courses ──
@@ -618,12 +623,13 @@ export default function CoursesClient({ initialCourses = [] }) {
                   TRENDING_SLUG_SET.has(normalizeSlug(course.slug));
 
                 return (
-                  <CourseCard
-                    key={course._id || index}
-                    course={course}
-                    index={index}
-                    isGlobalTrending={isGlobalTrending}
-                  />
+                  <div key={course._id || index} className={slotClass(index)}>
+                    <CourseCard
+                      course={course}
+                      index={index}
+                      isGlobalTrending={isGlobalTrending}
+                    />
+                  </div>
                 );
               })}
             </div>

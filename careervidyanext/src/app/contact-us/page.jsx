@@ -27,8 +27,8 @@ export default function ContactUs() {
           <Image
             src="/images/contact1.jpeg"
             alt="Contact CareerVidya for courses, university admissions and career guidance"
-            width={750}
-            height={900}
+            width={1600}
+            height={731}
             priority
             sizes="100vw"
             className="w-full h-auto object-contain"
@@ -40,8 +40,8 @@ export default function ContactUs() {
           <Image
             src="/images/contact3.jpeg"
             alt="Contact CareerVidya for courses, university admissions and career guidance"
-            width={1920}
-            height={650}
+            width={1600}
+            height={424}
             priority
             sizes="100vw"
             className="w-full h-auto object-contain"

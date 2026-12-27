@@ -46,7 +46,8 @@ export default function StudentPlacementSlider() {
             <div className="h-10 w-72 bg-white/10 rounded-lg mx-auto animate-pulse" />
             <div className="h-8 w-48 bg-white/10 rounded-full mx-auto mt-4 animate-pulse" />
           </div>
-          <div className="flex gap-4">
+          {/* overflow-hidden: five 160px boxes are wider than a phone and made the whole page wide */}
+          <div className="flex gap-4 overflow-hidden">
             {[...Array(5)].map((_, i) => (
               <div
                 key={i}

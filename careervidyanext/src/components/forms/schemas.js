@@ -1,5 +1,12 @@
 // Reusable zod rules so every form validates the same way.
-import { z } from "zod";
+// Only the pieces we use are imported: `import { z } from "zod"` pulls the whole
+// library (every language and JSON-schema code, ~300 KB) into every page.
+import { string, object, literal, enum as zEnum, config } from "zod";
+import en from "zod/v4/locales/en.js";
+
+config(en()); // English default messages (what `import { z }` used to set up)
+
+const z = { string, object, literal, enum: zEnum };
 
 export const rules = {
   name: z.string().trim().min(2, "Please enter your full name").max(100),

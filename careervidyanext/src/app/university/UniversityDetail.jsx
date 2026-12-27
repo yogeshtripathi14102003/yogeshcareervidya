@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { Star, MessageSquare, ChevronRight, ChevronLeft } from "lucide-react";
 import Image from "next/image";
+import { cldUrl } from "@/lib/cloudinary.js";
 import GuestOnly from "@/features/auth/GuestOnly.jsx";
 
 // Layout
@@ -412,7 +413,7 @@ export default function UniversityDetail({ initialData, graph, preview = false }
           className="relative w-full overflow-hidden bg-no-repeat bg-center shadow-lg"
           style={{
             backgroundImage: `url(${getImagePath(
-              data.background?.backgroundImage
+              cldUrl(data.background?.backgroundImage, 1920)
             )})`,
             backgroundSize: "cover",
             backgroundPosition: "center",
