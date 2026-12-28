@@ -48,7 +48,7 @@ function DetailsFields({ extraSubsidy }) {
   return (
     // Labels sit on the box border (styles at the bottom of this file). University is not asked:
     // a coupon fills it in by itself (CouponField) and it is still sent with the form.
-    <div className="cv-notched grid gap-x-3 gap-y-4 sm:grid-cols-2">
+    <div className="cv-notched grid grid-cols-1 gap-x-3 gap-y-4 sm:grid-cols-2">
       <TextField name="name" label={t("Full name")} autoComplete="name" />
       <NoSpam><TextField name="email" type="email" label={t("Email")} autoComplete="email" /></NoSpam>
       <NoSpam><PhoneField name="mobileNumber" label={t("Mobile number")} required={false} /></NoSpam>

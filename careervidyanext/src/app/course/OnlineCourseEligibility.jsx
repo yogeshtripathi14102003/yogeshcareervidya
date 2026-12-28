@@ -1,6 +1,7 @@
 "use client";
 
 import { useAuthDialog } from "@/features/auth";
+import { bulletsToHtml } from "@/components/ui/Points.jsx";
 import { useIsGuest } from "@/features/auth/GuestOnly.jsx";
 
 /* ═══════════════════════════════════════════════
@@ -140,11 +141,11 @@ export default function OnlineCourseEligibility({
                     <div
                       className="text-[13px] sm:text-sm leading-relaxed break-words
                         [&_p]:my-0 [&_p+p]:mt-2
-                        [&_ul]:my-2 [&_ul]:pl-5 [&_li]:my-0.5
+                        [&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_li]:my-0.5
                         [&_ol]:my-2 [&_ol]:pl-5
                         [&_strong]:font-semibold"
                       style={{ color: "var(--cv-neutral-dark)" }}
-                      dangerouslySetInnerHTML={{ __html: item.description }}
+                      dangerouslySetInnerHTML={{ __html: bulletsToHtml(item.description) }}
                     />
                   )}
 
@@ -152,14 +153,14 @@ export default function OnlineCourseEligibility({
                     <div
                       className="mt-3 pt-3 text-[13px] sm:text-sm leading-relaxed break-words
                         [&_p]:my-0 [&_p+p]:mt-2
-                        [&_ul]:my-2 [&_ul]:pl-5 [&_li]:my-0.5
+                        [&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_li]:my-0.5
                         [&_strong]:font-semibold"
                       style={{
                         color: "var(--cv-neutral-mid)",
                         borderTop: "1px solid var(--cv-neutral-border)",
                       }}
                       dangerouslySetInnerHTML={{
-                        __html: item.subDescription,
+                        __html: bulletsToHtml(item.subDescription),
                       }}
                     />
                   )}
@@ -204,7 +205,7 @@ export default function OnlineCourseEligibility({
                     [&_strong]:font-semibold"
                   style={{ color: "var(--cv-neutral-dark)" }}
                   dangerouslySetInnerHTML={{
-                    __html: whoShouldPursueItem.description,
+                    __html: bulletsToHtml(whoShouldPursueItem.description),
                   }}
                 />
               )}
@@ -212,12 +213,12 @@ export default function OnlineCourseEligibility({
               {whoShouldPursueItem.subDescription && (
                 <div
                   className="text-[13px] sm:text-sm leading-relaxed break-words
-                    [&_ul]:my-2 [&_ul]:pl-5 [&_li]:my-1
+                    [&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_li]:my-1
                     [&_ol]:my-2 [&_ol]:pl-5
                     [&_p]:my-0"
                   style={{ color: "var(--cv-neutral-dark)" }}
                   dangerouslySetInnerHTML={{
-                    __html: whoShouldPursueItem.subDescription,
+                    __html: bulletsToHtml(whoShouldPursueItem.subDescription),
                   }}
                 />
               )}

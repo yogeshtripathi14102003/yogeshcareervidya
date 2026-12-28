@@ -20,6 +20,8 @@ export default function DashboardShell({
   topbarExtra = null,
   onLogout,
   locked = false,
+  sideVariant = "dark",
+  profile = null,
   children,
 }) {
   const [open, setOpen] = useState(false);
@@ -37,7 +39,7 @@ export default function DashboardShell({
 
   return (
     <div className="cv-dash">
-      <Sidebar nav={nav} title={title} open={open} onClose={() => setOpen(false)} locked={locked} />
+      <Sidebar nav={nav} title={title} open={open} onClose={() => setOpen(false)} locked={locked} variant={sideVariant} profile={profile} />
       {open && <div className="cv-dash-overlay" onClick={() => setOpen(false)} aria-hidden="true" />}
 
       <div className="cv-dash-main">

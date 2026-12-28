@@ -1,6 +1,7 @@
 "use client";
 
 import { useIsGuest } from "@/features/auth/GuestOnly.jsx";
+import Points from "@/components/ui/Points.jsx";
 
 /* LOGIN CHECK */
 
@@ -253,7 +254,7 @@ export default function FeeStructure({
                                       className="px-5 py-4 text-xs sm:text-sm leading-relaxed text-slate-600 align-top"
                                       style={TEXT_WRAP_STYLE}
                                     >
-                                      {row.detailedFeeStructure || "—"}
+                                      {row.detailedFeeStructure ? <Points text={row.detailedFeeStructure} /> : "—"}
                                     </td>
                                   </tr>
                                 ))}
@@ -289,12 +290,12 @@ export default function FeeStructure({
                                   </span>
                                 </div>
                                 {row.detailedFeeStructure && (
-                                  <p
-                                    className="text-xs text-slate-600 pt-1 leading-relaxed"
-                                    style={TEXT_WRAP_STYLE}
-                                  >
-                                    {row.detailedFeeStructure}
-                                  </p>
+                                  <div style={TEXT_WRAP_STYLE}>
+                                    <Points
+                                      text={row.detailedFeeStructure}
+                                      className="text-xs text-slate-600 pt-1 leading-relaxed"
+                                    />
+                                  </div>
                                 )}
                               </div>
                             ))}

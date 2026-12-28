@@ -8,7 +8,7 @@ import {
   LayoutDashboard, Users, UserPlus, Tag, Image as ImageIcon, MessageSquare, Mail, Lock, Award,
   Trophy, TrendingUp, Settings2, Clock3, Flame, Calendar, FolderKanban, FileText, BarChart3,
   Briefcase, Video, MapPin, BookOpen, GraduationCap, Trash2, Upload, Bell, ClipboardCheck,
-  Newspaper, ListChecks, PhoneCall, BadgeCheck, User, Settings, Ticket, History, Compass,
+  Newspaper, ListChecks, PhoneCall, BadgeCheck, User, Settings, Ticket, History, Compass, CreditCard,
 } from "lucide-react";
 
 export const ADMIN_NAV = [
@@ -128,8 +128,11 @@ export const STUDENT_NAV = [
   { href: "/user/profile", label: "My Profile", icon: User },
   { href: "/user/admission-status", label: "Admission Status", icon: GraduationCap },
   { href: "/user/courses", label: "My Courses", icon: BookOpen },
-  { href: "/user/qa", label: "Q&A Panel", icon: MessageSquare },
+  { heading: "Resources" },
+  { href: "/emi-calculator", label: "Best EMI Options", icon: CreditCard },
   { href: "/why-careervidya/career-finder", label: "Career Finder", icon: Compass },
+  { href: "/connect-with-alumni", label: "Connect with Alumni", icon: Users },
+  { href: "/user/qa", label: "Q&A Panel", icon: MessageSquare },
 ];
 
 const norm = (s) => String(s || "").toLowerCase().trim();

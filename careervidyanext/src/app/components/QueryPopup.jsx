@@ -73,7 +73,7 @@ function QueryFields() {
 
   return (
     <>
-      <div className="grid gap-x-3 gap-y-2.5 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-x-3 gap-y-2.5 sm:grid-cols-2">
         <Field label={t("Full name")} name="name" icon={User} placeholder="e.g. Rahul Sharma" autoComplete="name" />
         <Field label={t("Email address")} name="email" icon={Mail} type="email" placeholder="e.g. rahul@gmail.com" autoComplete="email" />
         <Field label={t("Mobile number")} name="mobile" icon={Phone} type="tel" inputMode="numeric" maxLength={10} placeholder={t("10-digit number")} autoComplete="tel-national" />

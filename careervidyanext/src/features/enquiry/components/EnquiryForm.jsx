@@ -20,7 +20,7 @@ function Fields({ compact, layout }) {
 
   if (layout === "inquiry") {
     return (
-      <div className="grid gap-x-3 gap-y-2.5 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-x-3 gap-y-2.5 sm:grid-cols-2">
         <TextField name="name" label={t("Full name")} required autoComplete="name" placeholder={t("Your name")} />
         <TextField name="email" type="email" label={t("Email")} required autoComplete="email" placeholder="you@example.com" />
         <PhoneField name="mobile" label={t("Mobile number")} />

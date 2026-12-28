@@ -1,7 +1,6 @@
 "use client";
 
-import React, { useEffect } from "react";
-import Image from "next/image";
+import React, { useEffect, useState } from "react";
 import { useIsGuest } from "@/features/auth/GuestOnly.jsx";
 import { useAuth } from "@/context/AuthContext.jsx";
 
@@ -10,6 +9,26 @@ import Footer from "@/app/layout/Footer.jsx";
 import { startCourseView, endCourseView } from "@/lib/analytics.js";
 
 import Detailsignup from "@/app/course/Detailsignup.jsx";
+import WhyChoose from "@/app/course/WhyChoose.jsx";
+import CourseTabs from "@/app/course/CourseTabs.jsx";
+
+// Course sections that are tabs, in page order (labels are translated in CourseTabs).
+const COURSE_TABS = [
+  { id: "why-choose", label: "Why Choose" },
+  { id: "key-highlights", label: "Key Highlights" },
+  { id: "admission", label: "Admission Procedure" },
+  { id: "syllabus", label: "Subjects/Syllabus" },
+  { id: "specializations", label: "Top Specializations" },
+  { id: "offered-courses", label: "Courses Offered" },
+  { id: "eligibility", label: "Eligibility & Duration" },
+  { id: "fees", label: "Program Fees" },
+  { id: "worth-it", label: "Worth It?" },
+  { id: "jobs", label: "Career Scope" },
+  { id: "recruiters", label: "Top Recruiters" },
+  { id: "placement", label: "Placement Support" },
+  { id: "testimonials", label: "Reviews" },
+];
+const TAB_IDS = new Set(COURSE_TABS.map((tb) => tb.id));
 import Getintuch from "@/app/components/getintuch.jsx";
 import Offerdcourse from "@/app/course/Offerdcourse.jsx";
 import OnlineCourseEligibility from "@/app/course/OnlineCourseEligibility.jsx";
@@ -318,7 +337,61 @@ export default function CourseDetailClient({ course, graph, preview = false }) {
   // ==========================================================
 
   const showSection = (id) => !hidden.has(id) && (activeTab === "all" || activeTab === id);
-  const slot = (key) => (activeTab === "all" && slots[key]?.length ? slots[key].map((sec) => <Section key={sec.id} section={sec} />) : null);
+  const slot = (key) =>
+    activeTab === "all" && slots[key]?.length ? (
+      <div data-tab={TAB_IDS.has(key) ? key : undefined}>
+        {slots[key].map((sec) => <Section key={sec.id} section={sec} />)}
+      </div>
+    ) : null;
+
+  // ==========================================================
+  // SECTION TABS: overview, universities, benefits and FAQ are always on screen;
+  // of the rest only the chosen tab is shown (the others stay in the HTML).
+  // ==========================================================
+
+  const has = {
+    "why-choose": normalizedWhyChooseUs?.length > 0,
+    "key-highlights": course?.keyHighlights?.length > 0,
+    admission: course?.admissionProcess?.length > 0,
+    syllabus: course?.syllabus?.length > 0,
+    specializations: (graph?.specializations?.length || 0) + (course?.specializations?.length || 0) + (course?.specializationDetails?.length || 0) > 0,
+    "offered-courses": course?.offeredCourses?.length > 0,
+    eligibility: course?.onlineEligibility?.length > 0,
+    fees: course?.feeStructureSidebar?.length > 0 || course?.detailedFees?.length > 0 || course?.emiOptions?.enabled || course?.scholarships?.length > 0,
+    "worth-it": !!course?.onlineCourseWorthIt,
+    jobs: course?.jobOpportunities?.length > 0,
+    recruiters: course?.topRecruiters?.length > 0,
+    placement: !!course?.placementSupport,
+    testimonials: course?.courseTestimonials?.length > 0,
+  };
+  const tabs = COURSE_TABS.filter((tb) => has[tb.id] && !hidden.has(tb.id));
+  const [tab, setTab] = useState(() => tabs[0]?.id);
+  const currentTab = tabs.some((tb) => tb.id === tab) ? tab : tabs[0]?.id;
+
+  // Links like "#fees" or "#specializations" (hero buttons, shared links) open their tab.
+  useEffect(() => {
+    const ids = new Set(tabs.map((tb) => tb.id));
+    const open = (hash) => {
+      const id = decodeURIComponent(String(hash || "").replace(/^#/, ""));
+      if (!ids.has(id)) return false;
+      setTab(id);
+      requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" }));
+      return true;
+    };
+    open(window.location.hash);
+    const onClick = (e) => {
+      const a = e.target.closest?.('a[href^="#"]');
+      if (a && open(a.getAttribute("href"))) e.preventDefault();
+    };
+    const onHash = () => open(window.location.hash);
+    document.addEventListener("click", onClick);
+    window.addEventListener("hashchange", onHash);
+    return () => {
+      document.removeEventListener("click", onClick);
+      window.removeEventListener("hashchange", onHash);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tabs.map((tb) => tb.id).join(",")]);
 
   // ==========================================================
   // SHOW DETAILS SIGNUP
@@ -404,6 +477,14 @@ export default function CourseDetailClient({ course, graph, preview = false }) {
             </div>
           )}
 
+          {/* Section tabs: only the chosen tab's section is shown (see COURSE_TABS). */}
+          {tabs.length > 1 && (
+            <>
+              <style>{`[data-tab]:not([data-tab="${currentTab}"]){display:none}`}</style>
+              <CourseTabs tabs={tabs} active={currentTab} onChange={setTab} />
+            </>
+          )}
+
           {slot("start")}
           {/* ==================================================
               1. OVERVIEW
@@ -420,92 +501,9 @@ export default function CourseDetailClient({ course, graph, preview = false }) {
               2. WHY CHOOSE US
               ================================================== */}
 
-{showSection("why-choose") && normalizedWhyChooseUs?.length > 0 && (
-  <section
-    id="why-choose"
-    className="w-full overflow-hidden bg-white py-4 sm:py-6"
-  >
-    {/* SAME CONTAINER AS COURSE OVERVIEW */}
-    <div className="w-full px-3 sm:px-5 lg:px-10">
-      <div className="w-full rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-7 md:p-9">
-
-        {/* SECTION HEADING */}
-        <header className="mb-6">
-          <h2 className="text-xl font-bold leading-tight text-[var(--cv-primary)] sm:text-2xl md:text-[28px]">
-            Why Choose {course?.name || "This Course"}?
-          </h2>
-
-          <div
-            aria-hidden="true"
-            className="mt-3 h-1 w-16 rounded-full bg-[var(--cv-accent)]"
-          />
-        </header>
-
-        {/* WHY CHOOSE CONTENT */}
-        <div className="space-y-7">
-          {normalizedWhyChooseUs.map((item, i) => (
-            <article key={i} className="w-full min-w-0">
-
-              {/* ITEM HEADING */}
-              {item?.heading && (
-                <h3 className="mb-3 text-lg font-bold leading-snug text-[#111827] sm:text-xl">
-                  {normalizeRichText(item.heading)}
-                </h3>
-              )}
-
-              {/* TEXT + IMAGE */}
-              <div
-                className={`flex min-w-0 flex-col items-start gap-4 lg:flex-row lg:items-center lg:gap-6 ${
-                  i % 2 !== 0 ? "lg:flex-row-reverse" : ""
-                }`}
-              >
-                {/* DESCRIPTION - 65% */}
-                <div className="w-full min-w-0 lg:w-[65%] lg:flex-none">
-                  {item?.description && (
-                    <p className="course-content-safe text-sm font-normal leading-7 text-[#111827] sm:text-base sm:leading-8 md:text-[16px]">
-                      {item.description}
-                    </p>
-                  )}
-                </div>
-
-                {/* IMAGE - 35% */}
-                <div className="w-full min-w-0 lg:w-[35%] lg:flex-none">
-                  <div className="relative h-[180px] w-full overflow-hidden rounded-xl border border-gray-200 bg-[#F8FAFC] sm:h-[220px] md:h-[250px]">
-                    {item?.image?.url ? (
-                      <Image
-                        src={item.image.url}
-                        alt={
-                          item?.heading
-                            ? `${normalizeRichText(item.heading)} - ${
-                                course?.name || "Course"
-                              }`
-                            : `Why choose ${
-                                course?.name || "this course"
-                              }`
-                        }
-                        fill
-                        sizes="(min-width: 1024px) 35vw, 100vw"
-                        className="object-contain p-2"
-                      />
-                    ) : (
-                      <div className="flex h-full w-full items-center justify-center p-4 text-center">
-                        <p className="text-sm font-medium text-gray-500">
-                          Image coming soon
-                        </p>
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-              </div>
-            </article>
-          ))}
-        </div>
-
-      </div>
-    </div>
-  </section>
-)}
+          {showSection("why-choose") && normalizedWhyChooseUs?.length > 0 && (
+            <div data-tab="why-choose"><WhyChoose items={normalizedWhyChooseUs} courseName={course?.name} /></div>
+          )}
 
           {slot("why-choose")}
           {/* ==================================================
@@ -547,7 +545,7 @@ export default function CourseDetailClient({ course, graph, preview = false }) {
               ================================================== */}
 
           {showSection("key-highlights") && course?.keyHighlights?.length > 0 && (
-            <div id="key-highlights">
+            <div id="key-highlights" data-tab="key-highlights">
               <CourseKeyHighlights course={safeCourse} />
             </div>
           )}
@@ -558,7 +556,7 @@ export default function CourseDetailClient({ course, graph, preview = false }) {
               ================================================== */}
 
           {showSection("admission") && course?.admissionProcess?.length > 0 && (
-            <div id="admission">
+            <div id="admission" data-tab="admission">
               <AdmissionProcess
                 steps={course.admissionProcess}
                 courseTitle={course?.name}
@@ -574,6 +572,7 @@ export default function CourseDetailClient({ course, graph, preview = false }) {
         {showSection("syllabus") && course?.syllabus?.length > 0 && (
   <section
     id="syllabus"
+    data-tab="syllabus"
     className="w-full bg-white py-8 md:py-10"
   >
     <div className="max-w-[1800px] lg:w-[90%] mx-auto px-4 sm:px-6">
@@ -764,7 +763,7 @@ export default function CourseDetailClient({ course, graph, preview = false }) {
               ================================================== */}
 
          {showSection("specializations") && (
-  <div id="specializations">
+  <div id="specializations" data-tab="specializations">
     <CourseSpecializations
       courseName={course?.name}
       specializations={graph?.specializations || []}
@@ -786,7 +785,7 @@ export default function CourseDetailClient({ course, graph, preview = false }) {
               ================================================== */}
 
           {showSection("offered-courses") && (
-            <div id="offered-courses">
+            <div id="offered-courses" data-tab="offered-courses">
               <Offerdcourse
                 offeredCourses={course?.offeredCourses}
                 courseName={course?.name}
@@ -812,7 +811,7 @@ export default function CourseDetailClient({ course, graph, preview = false }) {
               ================================================== */}
 
           {showSection("eligibility") && course?.onlineEligibility?.length > 0 && (
-            <div id="eligibility">
+            <div id="eligibility" data-tab="eligibility">
               <OnlineCourseEligibility
                 onlineEligibility={course.onlineEligibility}
                 courseTitle={course?.name}
@@ -830,7 +829,7 @@ export default function CourseDetailClient({ course, graph, preview = false }) {
               course?.detailedFees?.length > 0 ||
               course?.emiOptions?.enabled ||
               course?.scholarships?.length > 0) && (
-              <div id="fees">
+              <div id="fees" data-tab="fees">
                 <FeeStructure
                   courseTitle={course?.name}
                   feeStructureSidebar={course.feeStructureSidebar}
@@ -847,10 +846,12 @@ export default function CourseDetailClient({ course, graph, preview = false }) {
               ================================================== */}
 
           {showSection("worth-it") && course?.onlineCourseWorthIt && (
-            <CourseWorthIt
-              onlineCourseWorthIt={course.onlineCourseWorthIt}
-              courseTitle={course?.name}
-            />
+            <div id="worth-it" data-tab="worth-it">
+              <CourseWorthIt
+                onlineCourseWorthIt={course.onlineCourseWorthIt}
+                courseTitle={course?.name}
+              />
+            </div>
           )}
 
           {slot("worth-it")}
@@ -859,7 +860,7 @@ export default function CourseDetailClient({ course, graph, preview = false }) {
               ================================================== */}
 
           {showSection("jobs") && course?.jobOpportunities?.length > 0 && (
-            <div id="jobs">
+            <div id="jobs" data-tab="jobs">
               <JobOpportunities
                 jobOpportunities={course.jobOpportunities}
                 courseTitle={course?.name}
@@ -873,10 +874,12 @@ export default function CourseDetailClient({ course, graph, preview = false }) {
               ================================================== */}
 
           {showSection("recruiters") && course?.topRecruiters?.length > 0 && (
-            <TopRecruiters
-              topRecruiters={course.topRecruiters}
-              courseTitle={course?.name}
-            />
+            <div id="recruiters" data-tab="recruiters">
+              <TopRecruiters
+                topRecruiters={course.topRecruiters}
+                courseTitle={course?.name}
+              />
+            </div>
           )}
 
           {slot("recruiters")}
@@ -885,7 +888,7 @@ export default function CourseDetailClient({ course, graph, preview = false }) {
               ================================================== */}
 
           {showSection("placement") && course?.placementSupport && (
-            <div id="placement">
+            <div id="placement" data-tab="placement">
               <PlacementSupport
                 placementSupport={course.placementSupport}
                 courseTitle={course?.name}
@@ -899,7 +902,7 @@ export default function CourseDetailClient({ course, graph, preview = false }) {
               ================================================== */}
 
           {showSection("testimonials") && course?.courseTestimonials?.length > 0 && (
-            <div id="testimonials">
+            <div id="testimonials" data-tab="testimonials">
               <CourseTestimonials
                 testimonials={course.courseTestimonials}
                 courseTitle={course?.name}

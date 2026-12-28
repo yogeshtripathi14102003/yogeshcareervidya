@@ -35,7 +35,7 @@ export default function Signup({ courseName = "", universities: courseUnis = nul
 
   return (
     <div
-      className="rounded-2xl shadow-2xl w-[95%] lg:w-[1100px] mx-auto my-6 flex flex-col md:flex-row overflow-hidden"
+      className="rounded-2xl shadow-2xl w-full max-w-[1100px] mx-auto my-6 flex flex-col md:flex-row overflow-hidden"
       style={{
         background: "#fff",
         border: "2px solid var(--cv-primary)",
@@ -151,7 +151,7 @@ export default function Signup({ courseName = "", universities: courseUnis = nul
       {/* ═══════════════════════════════════════════
           RIGHT FORM
       ═══════════════════════════════════════════ */}
-      <div className="w-full md:w-1/2 p-6 lg:p-8" style={{ background: "#fff" }}>
+      <div className="w-full min-w-0 md:w-1/2 p-4 sm:p-6 lg:p-8" style={{ background: "#fff" }}>
         {/* Header */}
         <div className="text-center mb-6">
           <h2

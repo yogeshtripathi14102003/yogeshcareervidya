@@ -91,6 +91,7 @@ export default function UniversityDetail({ initialData, graph, preview = false }
 
   const [hideHeader, setHideHeader] = useState(false);
   const lastScrollYRef = useRef(0);
+  const headerBoxRef = useRef(null);
 
   const tabsScrollRef = useRef(null);
   const overviewRef = useRef(null);
@@ -393,14 +394,14 @@ export default function UniversityDetail({ initialData, graph, preview = false }
         {/* ═══════════════════════════════════════════════
             ✅ HEADER — Sticky + Hide/Show (Safe version)
         ═══════════════════════════════════════════════ */}
+        {/* Hidden by moving `top`, not with transform: a transform here would pin the
+            phone's bottom menu (position: fixed, inside Header) to this box, at the top. */}
         <div
-          className="sticky top-0 z-[60] w-full max-w-full overflow-x-clip"
+          ref={headerBoxRef}
+          className="sticky z-[60] w-full max-w-full overflow-x-clip"
           style={{
-            transform: hideHeader
-              ? "translate3d(0, -100%, 0)"
-              : "translate3d(0, 0, 0)",
-            transition: "transform 0.3s ease-in-out",
-            willChange: "transform",
+            top: hideHeader ? -(headerBoxRef.current?.offsetHeight || 120) : 0,
+            transition: "top 0.3s ease-in-out",
           }}
         >
           <Header />

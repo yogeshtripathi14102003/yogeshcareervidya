@@ -38,7 +38,10 @@ export const serverFetch = async (path, options = {}) => {
       return { ok: false, status: res.status, data: null };
     }
 
-    const data = await res.json();
+    // Text pasted from Word/Docs comes with "&nbsp;" between words: the browser then
+    // treats a whole paragraph as one word and splits words anywhere on phones
+    // ("recogniti on"). Shown pages get normal spaces; the stored text is unchanged.
+    const data = JSON.parse((await res.text()).replace(/&nbsp;/gi, " ").replace(/\u00a0/gi, " "));
     return { ok: true, status: res.status, data };
   } catch (err) {
     clearTimeout(timeoutId);

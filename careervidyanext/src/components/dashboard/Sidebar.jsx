@@ -3,13 +3,15 @@ import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronDown, Lock, Search, X } from "lucide-react";
+import { ChevronDown, Lock, Search, UserRound, X } from "lucide-react";
 import { useT } from "@/context/PreferencesContext.jsx";
 import { SITE } from "@/config/site.js";
 
 const isActive = (pathname, href) => pathname === href || (href !== "/admin" && pathname.startsWith(`${href}/`));
 
-export default function Sidebar({ nav, title, open, onClose, locked }) {
+// variant "light": white menu with the person's name on top (student dashboard).
+// Nav items may also be { heading: "Resources" } and carry badge: "EARN".
+export default function Sidebar({ nav, title, open, onClose, locked, variant = "dark", profile = null }) {
   const t = useT();
   const pathname = usePathname();
   const [query, setQuery] = useState("");
@@ -27,6 +29,7 @@ export default function Sidebar({ nav, title, open, onClose, locked }) {
     if (!q) return nav;
     const hit = (i) => i.label.toLowerCase().includes(q) || t(i.label).toLowerCase().includes(q);
     return nav
+      .filter((i) => !i.heading)
       .map((i) => (i.children ? { ...i, children: i.children.filter(hit) } : hit(i) ? i : null))
       .filter((i) => i && (!i.children || i.children.length));
   }, [nav, query, t]);
@@ -47,6 +50,7 @@ export default function Sidebar({ nav, title, open, onClose, locked }) {
         >
           {Icon && <Icon size={nested ? 15 : 17} className="cv-side-icon" aria-hidden="true" />}
           <span className="truncate">{t(item.label)}</span>
+          {item.badge && <span className="cv-side-badge">{t(item.badge)}</span>}
           {locked && <Lock size={13} className="ml-auto opacity-70" aria-hidden="true" />}
         </Link>
       </li>
@@ -54,7 +58,7 @@ export default function Sidebar({ nav, title, open, onClose, locked }) {
   };
 
   return (
-    <aside className={`cv-side ${open ? "is-open" : ""}`} aria-label={t("Dashboard")}>
+    <aside className={`cv-side ${variant === "light" ? "cv-side--light" : ""} ${open ? "is-open" : ""}`} aria-label={t("Dashboard")}>
       <div className="cv-side-brand">
         <Link href="/" className="cv-side-logo" aria-label={SITE.name}>
           <Image src={SITE.logo.src} alt={SITE.logo.alt} width={104} height={38} className="h-8 w-auto brightness-0 invert" />
@@ -65,6 +69,18 @@ export default function Sidebar({ nav, title, open, onClose, locked }) {
         </button>
       </div>
 
+      {profile && (
+        <div className="cv-side-profile">
+          <span className="cv-side-avatar" aria-hidden="true">
+            <UserRound size={26} />
+            <span className="cv-side-online" />
+          </span>
+          <p className="cv-side-name">{profile.name}</p>
+          {profile.id && <p className="cv-side-id">{t("Student ID")}: {profile.id}</p>}
+        </div>
+      )}
+
+      {variant !== "light" && (
       <div className="cv-side-search">
         <Search size={15} aria-hidden="true" />
         <input
@@ -75,11 +91,13 @@ export default function Sidebar({ nav, title, open, onClose, locked }) {
           aria-label={t("Search menu…")}
         />
       </div>
+      )}
 
       <nav className="cv-side-nav">
         {items.length === 0 && <p className="cv-side-empty">{t("No menu items match.")}</p>}
         <ul>
           {items.map((item) => {
+            if (item.heading) return <li key={`h-${item.heading}`} className="cv-side-heading">{t(item.heading)}</li>;
             if (!item.children) return renderLink(item);
             const Icon = item.icon;
             const expanded = searching || !!openGroups[item.id];
