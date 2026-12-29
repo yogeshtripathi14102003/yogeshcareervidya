@@ -240,9 +240,9 @@ cmd_refresh_staging_db() {
   echo "Live '$live_db' has ${before:-?} students."
   [ -n "$before" ] && [ "$before" -gt 0 ] 2>/dev/null \
     || die "Live database '$live_db' looks empty or unreadable. Find the right name, then: LIVE_DB=<name> bash deploy/deploy.sh refresh-staging-db"
-  docker run --rm -e SRC="$(without_db "$live_uri")" -e DST="$(without_db "$stage_uri")" -e FROM="$live_db" -e TO="$stage_db" mongo:7 \
+  docker run --rm -e SRC="$(without_db "$live_uri")" -e DST="$(without_db "$stage_uri")" -e FROM="$live_db" -e TO="$stage_db" \
     -e SKIP="${STAGING_SKIP_COLLECTIONS-automationlogs realtimenotifications pagevisits visitors courseviews newsletterdeliveries newsletterlogs}" \
-    bash -o pipefail -c 'ex=""; for c in $SKIP; do ex="$ex --excludeCollection=$c"; done
+    mongo:7 bash -o pipefail -c 'ex=""; for c in $SKIP; do ex="$ex --excludeCollection=$c"; done
       mongodump --uri="$SRC" --db="$FROM" --archive --gzip $ex | mongorestore --uri="$DST" --archive --gzip --drop --nsInclude="$FROM.*" --nsFrom="$FROM.*" --nsTo="$TO.*"' \
     || die "Copy failed — see the mongodump/mongorestore lines above"
   after=$(count "$stage_db" "$stage_uri")
